@@ -1,0 +1,8 @@
+Craig,Neil,1981
+Campbell,Grant,1981
+Hofner,Peter,1981
+Carpenter,Chris,1981
+Clisby,Trevor,1981
+Brooksby,Phil,1981
+Tiller,David,1981
+Veide,Chris,1981

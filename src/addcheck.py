@@ -23,7 +23,7 @@ def same(a,b):
     return False
 new={}
 tot=0
-for fn in sorted(glob.glob('draft/d*.txt')):
+for fn in sorted(glob.glob('draft/*.txt')):
     for line in open(fn,encoding='utf8'):
         line=line.strip()
         if not line: continue

@@ -364,7 +364,7 @@
     B.setup(toks, built); B.spans[z.type === 'R' ? 0 : 1].label = E.name(z.g); if (g.hof) B.pillars.forEach(p => { if (!p.hidden) p.legend = true; });
     if (this.p2 && this.turn === 1) { me.setup(toks, built); me.spans[z.type === 'R' ? 0 : 1].label = E.name(z.g); me.pillars.forEach(p => p.rise = 1); }
     this.hidden = z.type === 'R' ? 2 : 0;
-    this.phase = 'answer'; this.kbOpened = false; this.elapsed = 0; this.roundScore = 0; this.links = 0; this.hinted = false; this.carVal = 0; this.found = new Set();
+    this.phase = 'answer'; this.bTimer = null; this.kbOpened = false; this.elapsed = 0; this.roundScore = 0; this.links = 0; this.hinted = false; this.carVal = 0; this.found = new Set();
     const inp = $('#inp'); inp.value = ''; inp.className = ''; inp.placeholder = z.type === 'R' ? `${g.l} ____ ?` : `____ ${g.f} ?`;
     $('#clueL').innerHTML = z.type === 'R' ? `Finish it: <b>${esc(g.f)} ${esc(g.l)}</b> <b style="color:var(--gold)">___</b>` : `Lead in: <b style="color:var(--gold)">___</b> <b>${esc(g.f)} ${esc(g.l)}</b>`;
     this.tierTxt = this.p2 ? `P${this.turn + 1} turn` : (this.tier ? ['', 'Easy', 'Medium', 'Tricky', 'Hard', 'Elite'][this.tier] : ''); this.drawCount();
@@ -387,10 +387,19 @@
       this.drawClock();
     } else if (this.phase === 'bonus') {
       if (this.autoEnd != null) { this.autoEnd -= dt; if (this.autoEnd <= 0) { this.autoEnd = null; this.endBonus(); } }
+      if (this.bTimer != null && !this.tutHold) { const pre = Math.ceil(this.bTimer); this.bTimer -= dt; this.drawBonusClock(); if (Math.ceil(this.bTimer) < pre && this.bTimer > 0 && this.bTimer <= 3) SFX.tick(); if (this.bTimer <= 0) { this.bTimer = null; toast('<div>⏱️ Time\'s up!</div>', 1200); this.endBonus(); } }
     } else if (this.phase === 'cars') {
       this.wait -= dt; const b = this.active(); const pending = b.cars.some(c => c.scoring && !c.scored);
       if (this.wait <= 0 || (!pending && this.wait < 2.2)) { this.phase = 'gap'; this.wait = 0.7; this.roundCard(); }
     } else if (this.phase === 'gap') { this.wait -= dt; if (this.wait <= 0) { this.phase = 'idle'; this.next(); } }
+  };
+  // Bonus phase: a 10 s countdown that resets to full after every correct bonus answer.
+  const BONUS_SECS = 10;
+  Game.prototype.startBonusClock = function () { if (this.mode === 'tutorial' || this.mode === 'demo') { this.bTimer = null; return; } this.bTimer = BONUS_SECS; this.drawBonusClock(); };
+  Game.prototype.drawBonusClock = function () {
+    const t = Math.max(0, this.bTimer || 0); const f = t / BONUS_SECS; const c = $('#tring');
+    c.style.strokeDashoffset = (119.4 * (1 - f)).toFixed(1); c.style.stroke = f > 0.5 ? '#3ee88f' : f > 0.25 ? '#ffc72c' : '#ff5a4a';
+    $('#tnum').textContent = Math.ceil(t); $('#tsec').textContent = 'bonus';
   };
   Game.prototype.drawClock = function () {
     const n = carsAt(this.elapsed); const c = $('#tring'); const f = (n - MIN_CARS) / (MAX_CARS - MIN_CARS);
@@ -433,10 +442,10 @@
     const card = E.card(j); if (card && this.mode !== 'tutorial') { setTimeout(() => G === this && legendCard(card, j), 900); if (this.mode !== 'demo') { SAVE.st.legend++; SAVE.st.legendCards = (SAVE.st.legendCards || 0) + 1; } unlock(p.hof === 2 ? 'legendcard' : 'hof'); }
     if (this.mode !== 'demo') { SAVE.st.solved++; SAVE.st.rounds++; SAVE.st.bridges++; }
     this.log.push({ r: this.round, ok: true, rar: rar.id, name: E.name(j), given: E.name(z.g), p: this.turn, t: took });
-    this.phase = 'bonus'; this.autoEnd = null;
+    this.phase = 'bonus'; this.autoEnd = null; this.bTimer = null;
     const N = z.ans.length; this.drawCount();
     if (N <= 1) { this.autoEnd = 4.2; $('#clueL').innerHTML = `<b>${esc(E.name(j))}</b> ✓ — the only possible answer!`; }
-    else { $('#clueL').innerHTML = `<b style="color:var(--grn)">BONUS</b> ${N - 1} more ${z.type === 'R' ? esc(E.P[z.g].l) + ' ___' : '___ ' + esc(E.P[z.g].f)} answer${N > 2 ? 's' : ''} out there · no clock`; this.revealSlot(j); }
+    else { $('#clueL').innerHTML = `<b style="color:var(--grn)">BONUS</b> ${N - 1} more ${z.type === 'R' ? esc(E.P[z.g].l) + ' ___' : '___ ' + esc(E.P[z.g].f)} answer${N > 2 ? 's' : ''} out there · 10s per answer`; this.revealSlot(j); this.startBonusClock(); }
     $('#btnGo').textContent = 'GO'; $('#btnSkip').textContent = 'Next ▶'; $('#btnHint').disabled = true;
     if (this.mode === 'tutorial' || this.mode === 'demo') tutAfter(this);
     checkAch(); this.updHud(); if (this.opts.online) online.pushState();
@@ -456,8 +465,8 @@
     const card = E.card(j); if (card && this.mode !== 'tutorial') { setTimeout(() => G === this && legendCard(card, j), 700); if (this.mode !== 'demo') SAVE.st.legendCards = (SAVE.st.legendCards || 0) + 1; unlock(p.hof === 2 ? 'legendcard' : 'hof'); }
     this.drawCount(true); this.revealSlot();
     if (F >= N) { const bonus = 100 * N; this.add(bonus, b, [b.pillars[1].x, H + 8, 0], 'huge'); banner('CLEAN SWEEP', '#3ee88f', 1500, `all ${N} answers · +${fmt(bonus)}`);
-      if (N >= 3) unlock('chain3'); this.autoEnd = 2.4; $('#clueL').innerHTML = `<b style="color:var(--grn)">All ${N} answers found!</b>`; }
-    else $('#clueL').innerHTML = `<b style="color:var(--grn)">BONUS</b> ${N - F} more to find · no clock`;
+      if (N >= 3) unlock('chain3'); this.autoEnd = 2.4; this.bTimer = null; $('#clueL').innerHTML = `<b style="color:var(--grn)">All ${N} answers found!</b>`; }
+    else { $('#clueL').innerHTML = `<b style="color:var(--grn)">BONUS</b> ${N - F} more to find · clock reset to ${BONUS_SECS}s`; this.startBonusClock(); }
     if (this.mode === 'tutorial' || this.mode === 'demo') tutAfterLink(this);
     if (this.opts.online) online.pushState();
   };
@@ -470,7 +479,7 @@
   Game.prototype.revealSlot = function () {
     const names = [...this.found].map(j => this.z.type === 'R' ? E.P[j].l : E.P[j].f);
     $('#found').innerHTML = names.length > 1 ? names.map(n => `<i>${esc(n)}</i>`).join('') : ''; };
-  Game.prototype.endBonus = function () { if (this.phase !== 'bonus') return; this.phase = 'cars'; this.autoEnd = null; this.wait = (this.mode === 'tutorial' || this.mode === 'demo') ? 3 : 4.5;
+  Game.prototype.endBonus = function () { if (this.phase !== 'bonus') return; this.phase = 'cars'; this.autoEnd = null; this.bTimer = null; this.wait = (this.mode === 'tutorial' || this.mode === 'demo') ? 3 : 4.5;
     const z = this.z, N = z.ans.length, F = this.found.size; const miss = z.ans.filter(j => !this.found.has(j)).sort((a, c) => E.P[c].fam - E.P[a].fam);
     if (miss.length && this.mode !== 'tutorial' && this.mode !== 'demo') toast(`<div>You found <b>${F} of ${N}</b></div><div class="res">Missed: ${esc(miss.slice(0, 4).map(E.name).join(', '))}${miss.length > 4 ? ' +' + (miss.length - 4) + ' more' : ''}</div>`, 3200);
     $('#btnSkip').textContent = 'Next ▶'; $('#clueL').innerHTML = `Found <b>${F}/${N}</b> · ${esc(E.name(z.g))} → ${esc([...this.found].map(j => z.type === 'R' ? E.P[j].l : E.P[j].f).join(', '))}`; };
@@ -621,7 +630,7 @@
       <div class="card"><h3>🌉 Build the bridge</h3><p>Two pillars hold a real AFL/VFL player, e.g. <b>Ricky · Dyson</b>. Fill the third pillar so the next road is also a real player: <b>Dyson Heppell</b>. Sometimes the gap is on the left: <b>___ · Jack · Riewoldt</b> → <b>Kieren</b>.</p></div>
       <div class="card"><h3>⏱️ No time-outs — speed = cars</h3><p>The clock counts up and you can't run out of time. 13 cars are waiting; one gives up every 2.5 seconds (never fewer than 3), and answers under 3 seconds earn bonus cars. Each car scores 10 × rarity: Common ×1, Uncommon ×1.5, Rare ×2, Epic ×3, Ultra Rare ×4, <b>Hall of Fame ×5</b>, <b>LEGEND ×6</b>. +100 for every bridge.</p></div>
       <div class="card"><h3>🃏 Legends</h3><p>Answer with an Australian Football Hall of Fame member and their trading card pops up — Legends like <b>Leigh Matthews</b>, <b>Dick Reynolds</b> or <b>Roy Cazaly</b> score the most of all.</p></div>
-      <div class="card"><h3>🎯 Bonus answers</h3><p>The 🎯 counter shows how many players fit the gap. Solve it, then keep naming the others: <b>Zac Bailey</b> → Scott, then <b>Smith</b>, <b>Banfield</b>, <b>Williams</b>… Each extra answer scores 50 × rarity and sends 3 more cars; find them all for a <b>Clean Sweep</b> bonus. Hit Next (or GO on an empty box) when you're done.</p></div>
+      <div class="card"><h3>🎯 Bonus answers</h3><p>The 🎯 counter shows how many players fit the gap. Solve it, then you get a <b>10 second countdown</b> to name another — every correct bonus answer resets it to 10 so you get another shot. Keep naming the others: <b>Zac Bailey</b> → Scott, then <b>Smith</b>, <b>Banfield</b>, <b>Williams</b>… Each extra answer scores 50 × rarity and sends 3 more cars; find them all for a <b>Clean Sweep</b> bonus. Hit Next (or GO on an empty box) when you're done.</p></div>
       <div class="card"><h3>🧠 Close enough counts</h3><p>Like Krillion, it knows every possible answer. Misspellings (“Hepell”), spelling variants (“Kieran”), the full name (“Eddie Betts”) or the whole chain (“Robert Eddy Betts”) all count.</p></div>
       <div class="card"><h3>🏉 Modes</h3><p><b>Classic</b>: levels of 5 rounds in a new city each level, 3 lives (skipping costs one). <b>Daily 5</b>: same puzzles for everyone, ending in a Grand Final. <b>Endless</b>: survive as long as you can. <b>Battle</b>: 2 players, split screen.</p></div>
       <div class="card"><h3>✅ The database</h3><p>${fmt(E.count)} players: every VFL/AFL player who played from 1970 on, plus pre-1970 Hall of Famers and Legends, from AFL Tables and the Australian Football Hall of Fame. Charles Brownlow is in too.</p></div>

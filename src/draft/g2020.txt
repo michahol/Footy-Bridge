@@ -1,0 +1,11 @@
+Coleman,Blake,2020
+Allison,Matt,2020
+Walker,Patrick,2020
+Carruthers,Malachy,2020
+Goldsack,Tyson,2020
+Edwards,Jacob,2020
+Mirkov,Alex,2020
+Collins,Will,2020
+Lane,Kalin,2020
+Declase,Kye,2020
+Ham,Charlie,2020
