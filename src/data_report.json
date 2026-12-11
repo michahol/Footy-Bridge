@@ -1,0 +1,20 @@
+{
+ "rows": 5691,
+ "dropped_pre70_rows": 0,
+ "players_1970plus": 5418,
+ "pre70_legends_added": 98,
+ "total": 5516,
+ "hof_cards": 232,
+ "hof_placed": 234,
+ "hof_not_in_afltables": [
+  "Stephen Michael",
+  "Jack Worrall",
+  "Merv McIntosh",
+  "Barrie Robran"
+ ],
+ "legends": 34,
+ "hof": 205,
+ "famous": 898,
+ "surnames": 3034,
+ "bytes": 145639
+}

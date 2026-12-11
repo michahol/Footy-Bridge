@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#070b16">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Footy Bridge">
+<title>Footy Bridge</title>
+<meta name="claude:search" content="Footy Bridge is a 3D AFL name-chain word game. Players complete a three-pillar bridge by typing a VFL/AFL footballer whose first or last name links to the names on the pillars; the clock counts up and faster answers send more themed cars across. Misspellings and close answers are accepted. Hall of Fame and Legend answers pop up a trading card. Includes Classic levels across Australian cities, Daily 5 with a Grand Final, Endless, two-player battles, a shop of guernseys and bridge skins, achievements and leaderboards.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23070b16'/%3E%3Cpath d='M6 34h52' stroke='%23ffc72c' stroke-width='5'/%3E%3Cpath d='M14 34v20M32 34v20M50 34v20' stroke='%23e8e8e8' stroke-width='5'/%3E%3Cellipse cx='32' cy='18' rx='14' ry='9' fill='%23e2231a'/%3E%3C/svg%3E">
+<style>/*CSS*/</style>
+</head>
+<body>
+<div id="app">
+  <header id="hud">
+    <button class="iconbtn" id="btnMenu" aria-label="Menu">☰</button>
+    <div id="hudMid"><div id="hudMode">Classic</div><div id="hudRound"><span id="hudRoundT"></span><span id="hearts"></span></div></div>
+    <div id="timer"><svg width="44" height="44" viewBox="0 0 44 44"><circle cx="22" cy="22" r="19" stroke="rgba(255,255,255,.12)" stroke-width="4" fill="none"/><circle id="tring" cx="22" cy="22" r="19" stroke="#ffc72c" stroke-width="4" fill="none" stroke-linecap="round" stroke-dasharray="119.4" stroke-dashoffset="0"/></svg><b id="tnum">13</b><small id="tsec">0.0s</small><i>🚗</i></div>
+    <div id="scoreBox"><small>POINTS</small><div id="score">0</div></div>
+  </header>
+  <div id="controls">
+    <div id="clue"><span id="clueL"></span><span class="r" id="clueR"></span></div>
+    <form id="answer" autocomplete="off">
+      <input id="inp" type="text" inputmode="text" enterkeyhint="go" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" placeholder="Type a name">
+      <button type="button" class="abtn ghost" id="btnHint">Hint</button>
+      <button type="button" class="abtn ghost" id="btnSkip">Skip</button>
+      <button type="submit" class="abtn" id="btnGo" data-quiet="1">GO</button>
+    </form>
+  </div>
+  <div id="stage">
+    <canvas id="gl"></canvas>
+    <div id="labels"></div>
+    <div id="oppbar"><span id="oppL">Opponent</span><span id="oppR"></span></div>
+    <div id="splitLine"></div><div id="youTag">You</div>
+    <div id="found"></div>
+    <div id="toast"></div>
+    <div id="banner"></div>
+    <div id="legend"></div>
+  </div>
+  <div id="screen" class="hide"></div>
+</div>
+<label id="hapt" aria-hidden="true"><input type="checkbox" switch tabindex="-1"></label>
+<div id="fatal"></div>
+<script>/*DATA*/</script>
+<script>/*ENGINE*/</script>
+<script>/*GL*/</script>
+<script>/*SCENE*/</script>
+<script>/*MUSIC*/</script>
+<script>/*APP*/</script>
+</body>
+</html>
