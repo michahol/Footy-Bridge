@@ -118,7 +118,7 @@
   // ---------- viewport (keyboard-safe one-screen layout) ----------
   // Layout is HUD → clue + answer box → 3D stage, so the answer box sits near the top and the on-screen keyboard
   // can only ever cover the bottom of the 3D view. The camera then frames the bridge inside the part still visible.
-  const app = $('#app'); let baseH = innerHeight, kbVis = 1;
+  const app = $('#app'); let baseH = innerHeight, kbVis = 1, kbSeen = false; // kbSeen: this device reports its keyboard, so never guess
   const isTouch = matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window;
   function inputFocused() { const a = document.activeElement; return !!a && (a.id === 'inp' || a.classList.contains('txtin')); }
   function fitViewport() {
@@ -135,13 +135,13 @@
     const r = stage.getBoundingClientRect(); if (r.height < 2) return;
     const vv = window.visualViewport; const realKb = vv ? Math.max(0, baseH - vv.height) : 0;
     let bottom = r.bottom;
-    if (realKb > 80) bottom = Math.min(bottom, (vv ? vv.height : innerHeight));
-    else if (isTouch && inputFocused() && SAVE.set.kbfit !== 'off') {
+    if (realKb > 80) { kbSeen = true; bottom = Math.min(bottom, (vv ? vv.height : innerHeight)); }
+    else if (isTouch && !kbSeen && inputFocused() && SAVE.set.kbfit !== 'off') {
       // Embedded web views (like the Claude app) often don't report the keyboard; estimate it.
       const land = innerWidth > innerHeight; const est = { auto: land ? 0.62 : 0.5, small: land ? 0.5 : 0.4, large: land ? 0.7 : 0.58 }[SAVE.set.kbfit || 'auto'] || 0.5;
       bottom = Math.min(bottom, innerHeight * (1 - est));
     }
-    kbVis = clamp((bottom - r.top) / r.height, 0.28, 1);
+    kbVis = clamp((bottom - r.top) / r.height, 0.4, 1);
     document.body.classList.toggle('kbd-open', kbVis < 0.98);
     app.style.setProperty('--vf', kbVis.toFixed(3));
   }
