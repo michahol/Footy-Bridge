@@ -364,7 +364,7 @@
     B.setup(toks, built); B.spans[z.type === 'R' ? 0 : 1].label = E.name(z.g); if (g.hof) B.pillars.forEach(p => { if (!p.hidden) p.legend = true; });
     if (this.p2 && this.turn === 1) { me.setup(toks, built); me.spans[z.type === 'R' ? 0 : 1].label = E.name(z.g); me.pillars.forEach(p => p.rise = 1); }
     this.hidden = z.type === 'R' ? 2 : 0;
-    this.phase = 'answer'; this.elapsed = 0; this.roundScore = 0; this.links = 0; this.hinted = false; this.carVal = 0; this.found = new Set();
+    this.phase = 'answer'; this.kbOpened = false; this.elapsed = 0; this.roundScore = 0; this.links = 0; this.hinted = false; this.carVal = 0; this.found = new Set();
     const inp = $('#inp'); inp.value = ''; inp.className = ''; inp.placeholder = z.type === 'R' ? `${g.l} ____ ?` : `____ ${g.f} ?`;
     $('#clueL').innerHTML = z.type === 'R' ? `Finish it: <b>${esc(g.f)} ${esc(g.l)}</b> <b style="color:var(--gold)">___</b>` : `Lead in: <b style="color:var(--gold)">___</b> <b>${esc(g.f)} ${esc(g.l)}</b>`;
     this.tierTxt = this.p2 ? `P${this.turn + 1} turn` : (this.tier ? ['', 'Easy', 'Medium', 'Tricky', 'Hard', 'Elite'][this.tier] : ''); this.drawCount();
@@ -372,6 +372,7 @@
     if (this.p2) { if (this.turn === 0 && opp) { opp.setup(toks, built); } $('#youTag').textContent = this.turn === 0 ? 'P1 bottom ▼ · P2 top ▲' : 'P2 playing ▲'; }
     this.updHud(); SFX.build(); this.drawClock(); $('#found').innerHTML = '';
     cut('intro', this.round === 1 || W.envId !== prevEnv ? 1.7 : 1.05, { side: this.round % 2 ? 1 : -1 });
+    if (this.mode !== 'demo') { try { inp.focus({ preventScroll: true }); } catch (e) {} }
     if (this.mode === 'tutorial' || this.mode === 'demo') tutStep(this);
     if (this.p2) { banner(`PLAYER ${this.turn + 1}`, this.turn ? '#38bdf8' : '#ffd75a', 1000); }
     if (this.opts.online) online.pushState();
@@ -381,6 +382,7 @@
     if (this.paused) return;
     for (const p of this.pops) p.t -= dt; this.pops = this.pops.filter(p => { if (p.t <= 0) { p.e.remove(); return false; } return true; });
     if (this.phase === 'answer') {
+      if (!this.kbOpened && DIR.shot !== 'intro' && this.mode !== 'demo' && !this.tutHold) { this.kbOpened = true; const ip = $('#inp'); if (ip && document.activeElement !== ip) ip.focus({ preventScroll: true }); }
       if (!(this.mode === 'demo' || this.tutHold) && DIR.shot !== 'intro') { const before = carsAt(this.elapsed); this.elapsed += dt; if (carsAt(this.elapsed) < before) { SFX.tick(); } }
       this.drawClock();
     } else if (this.phase === 'bonus') {
