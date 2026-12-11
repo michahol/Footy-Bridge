@@ -5,17 +5,21 @@ Hall of Fame members / Legends (db70/hof.txt) and appear in AFL Tables (all-era 
 import re, glob, json, collections, sys
 D70 = '/home/claude/db70/'
 ROWS = []  # (surname, first, y0, y1)
+CUR_UNP = False; UNP = set(); REAL = set()
 
 def add(s, f, y0, y1):
     s = s.strip(); f = f.strip()
     if not s or not f: return
     f = re.sub(r'\d+$', '', f)
     ROWS.append((s, f, int(y0), int(y1)))
+    if not CUR_UNP: REAL.add((re.sub(r'[^a-z]', '', f.lower()), re.sub(r'[^a-z]', '', s.lower())))
+    if CUR_UNP: UNP.add((re.sub(r'[^a-z]', '', f.lower()), re.sub(r'[^a-z]', '', s.lower())))
 
 for fn in sorted(glob.glob(D70 + '*.txt')):
     base = fn.split('/')[-1]
     if base == 'hof.txt': continue
     txt = open(fn).read()
+    CUR_UNP = base in ('raw_draft.txt', 'raw_extras.txt')
     if base.startswith('raw_'):
         for ent in re.split(r'\s*\|\s*|\n', txt):
             m = re.match(r"\s*([^,]+),\s*(.+?)\s*\((\d{4})(?:\s*[-–]\s*(\d{4}))?\)", ent)
@@ -95,7 +99,7 @@ for k, p in players.items():
 
 bysur = collections.OrderedDict()
 for k, p in sorted(players.items(), key=lambda kv: (kv[1]['l'].lower(), kv[1]['f'].lower())):
-    flag = ('L' if p['hof'] == 2 else 'H' if p['hof'] == 1 else '') + ('*' if k in famset else '')
+    flag = ('L' if p['hof'] == 2 else 'H' if p['hof'] == 1 else '') + ('*' if k in famset else '') + ('u' if (k in UNP and k not in REAL) else '')
     tok = '%s~%d~%d~%s~%d~%d' % (p['f'], p['y0'], p['y1'], flag, p['card'], p['n'])
     bysur.setdefault(p['l'], []).append(tok)
 db = '|'.join(s + ':' + ','.join(v) for s, v in bysur.items())

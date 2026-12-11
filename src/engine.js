@@ -47,7 +47,7 @@
     dbStr.split('|').forEach(row => { const i = row.indexOf(':'); const l = row.slice(0, i);
       row.slice(i + 1).split(',').forEach(tok => { if (!tok) return; const a = tok.split('~'); const f = a[0]; const flag = a[3] || '';
         P.push({ f, l: pretty(l), nf: norm(f), nl: norm(l), kf: key(f), kl: key(l), fam: flag.includes('*'),
-          hof: flag.includes('L') ? 2 : flag.includes('H') ? 1 : 0, y0: +a[1] || 0, y1: +a[2] || 0, card: a[4] != null ? +a[4] : -1, n: +a[5] || 1 }); }); });
+          u: flag.includes('u'), hof: flag.includes('L') ? 2 : flag.includes('H') ? 1 : 0, y0: +a[1] || 0, y1: +a[2] || 0, card: a[4] != null ? +a[4] : -1, n: +a[5] || 1 }); }); });
     const byKey = new Map(); P.forEach((p, i) => byKey.set(p.nf + '|' + p.nl, i));
     (famStr || '').split('|').forEach(n => { const sp = n.indexOf(' '); if (sp < 0) return; const k = norm(n.slice(0, sp)) + '|' + norm(n.slice(sp + 1)); if (byKey.has(k)) P[byKey.get(k)].fam = true; });
     const byFirst = new Map(), byLast = new Map(), byFK = new Map(), byLK = new Map();
@@ -60,6 +60,7 @@
 
     const puzzles = [];
     P.forEach((p, i) => {
+      if (p.u) return; // listed-but-never-played players are answers only, never clues
       const rr = followers(p.l).filter(j => j !== i); if (rr.length) puzzles.push(mk('R', i, rr));
       const ll = leaders(p.f).filter(j => j !== i); if (ll.length) puzzles.push(mk('L', i, ll));
     });
