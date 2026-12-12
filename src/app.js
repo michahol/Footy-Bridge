@@ -100,15 +100,22 @@
   };
 
   // ---------- haptics ----------
-  const hapLabel = () => document.getElementById('hapt');
+  const hapLabel = () => document.getElementById('hapt'); let hapSafe = null;
   function buzz(kind) {
     if (!SAVE.set.haptics) return;
     const pat = { tap: 8, ok: [14, 45, 22], bad: [30, 40, 30], big: [20, 30, 20, 30, 60], tick: 5 }[kind] || 8;
     try { if (navigator.vibrate) { navigator.vibrate(pat); return; } } catch (e) { }
     // iOS 17.4+: toggling a native switch gives a system haptic.
-    const l = hapLabel(); if (!l) return; const act = document.activeElement;
+    // The switch trick briefly moves focus to the switch. While typing, only do it inside a tap/keypress, and put focus
+    // straight back in the same moment, so iOS keeps the keyboard up (it won't reopen it later from a timer).
+    const l = hapLabel(); if (!l) return; const act = document.activeElement; const typing = act && act.id === 'inp';
+    const inGesture = navigator.userActivation ? navigator.userActivation.isActive : false;
+    // hapSafe: learned on the first in-gesture try whether this browser's switch steals focus at all; if it doesn't, the
+    // car-by-car haptics can run while typing too.
+    if (typing) { if (!inGesture && hapSafe !== true) return; l.click(); const stole = document.activeElement !== act;
+      if (inGesture) { hapSafe = !stole; if (stole) act.focus({ preventScroll: true }); } return; }
     const n = Array.isArray(pat) ? Math.ceil(pat.length / 2) : 1;
-    for (let i = 0; i < n; i++) setTimeout(() => { l.click(); if (act && act.id === 'inp' && document.activeElement !== act) act.focus({ preventScroll: true }); }, i * 70);
+    for (let i = 0; i < n; i++) setTimeout(() => l.click(), i * 70);
   }
   function press() { SFX.tap(); buzz('tap'); }
   document.addEventListener('pointerdown', e => { const b = e.target.closest('button,.tile,.item,.tog'); if (b && !b.dataset.quiet) press(); musicOn(); }, { passive: true });
@@ -312,7 +319,7 @@
     o.classList.add('on'); clearTimeout(o._t); o._t = setTimeout(() => o.classList.remove('on'), 5200);
     SFX.crowd(); buzz('big'); flash = 0.6; [0, 250, 520].forEach((d, i) => setTimeout(() => { const b = G ? G.active() : me; const x = b.pillars.length ? b.pillars[(i * 2) % b.pillars.length].x : 0; b.burst(x, TOP + 16 + i * 3, (i - 1) * 4, isL ? [1, 0.8, 0.25] : [0.85, 0.9, 1]); }, d));
   }
-  $('#legend').addEventListener('pointerdown', () => { $('#legend').classList.remove('on'); setTimeout(() => G && G.mode !== 'demo' && $('#inp').focus({ preventScroll: true }), 0); });
+  $('#legend').addEventListener('pointerdown', () => { $('#legend').classList.remove('on'); });
 
   // ---------- game controller ----------
   let G = null;
@@ -435,7 +442,7 @@
     setTimeout(() => { if (G !== this) return; b.release(n, W.mix); if (b === me && !this.p2) cut('chase', 3.6, { car: nearLead() }); }, 700);
     this.add(100, b, [b.pillars[this.hidden].x, H + 4, 0]);
     const inp = $('#inp'); inp.value = ''; inp.className = 'good';
-    const fuzzy = !exact ? `<div class="res">Matched “${esc(typed)}” → <b>${esc(E.name(j))}</b></div>` : '';
+    const vn = E.viaNick(z, j); const fuzzy = (!exact ? `<div class="res">Matched “${esc(typed)}” → <b>${esc(E.name(j))}</b></div>` : '') + (vn ? `<div class="res">${esc(vn[0])} = ${esc(vn[1])}</div>` : '');
     toast(`<div class="rar" style="background:${rar.color}">${rar.name} ×${rar.mult}</div><div>${esc(E.name(z.g))} → <b>${esc(E.name(j))}</b></div>${fuzzy}<div class="res">🚗 ${n} cars × ${fmt(this.carVal)} · ${took.toFixed(1)}s${speedBonus ? ' · speed bonus +' + speedBonus : ''}</div>`, 2600);
     SFX.ok(); buzz('ok'); flash = 0.25;
     if (took <= 3 && this.mode !== 'tutorial') unlock('speed');
@@ -461,7 +468,7 @@
     const pts = Math.round(50 * rar.mult); this.add(pts, b, [b.pillars[this.hidden].x, H + 4, 0]);
     setTimeout(() => G === this && b.release(3, W.mix), 600); DIR.shake = 0.6;
     const inp = $('#inp'); inp.value = ''; const N = z.ans.length, F = this.found.size;
-    toast(`<div class="rar" style="background:${rar.color}">Bonus answer · ${rar.name} ×${rar.mult}</div><div>+<b>${esc(E.name(j))}</b> · ${F}/${N} found · 3 more cars</div>${!exact ? `<div class="res">Matched “${esc(typed)}”</div>` : ''}`, 1900);
+    toast(`<div class="rar" style="background:${rar.color}">Bonus answer · ${rar.name} ×${rar.mult}</div><div>+<b>${esc(E.name(j))}</b> · ${F}/${N} found · 3 more cars</div>${!exact ? `<div class="res">Matched “${esc(typed)}”</div>` : ''}${(vn => vn ? `<div class="res">${esc(vn[0])} = ${esc(vn[1])}</div>` : '')(E.viaNick(z, j))}`, 1900);
     SFX.link(); buzz('ok'); const lg = this.log[this.log.length - 1]; lg.alts = (lg.alts || 0) + 1;
     const card = E.card(j); if (card && this.mode !== 'tutorial') { setTimeout(() => G === this && legendCard(card, j), 700); if (this.mode !== 'demo') SAVE.st.legendCards = (SAVE.st.legendCards || 0) + 1; unlock(p.hof === 2 ? 'legendcard' : 'hof'); }
     this.drawCount(true); this.revealSlot();
@@ -797,8 +804,19 @@
     show(`<div class="spacer"></div><div class="sub">Paused</div><div class="big">${fmt(G.score)}</div><div class="spacer"></div><button class="btn" id="res">Resume</button><div style="height:8px"></div><button class="btn alt" id="hw">How to play</button><div style="height:8px"></div><button class="btn red" id="quit">Quit to menu</button>`, 'dim');
     on('#res', () => { hideScreen(); G.paused = false; $('#inp').focus({ preventScroll: true }); });
     on('#hw', () => { G.paused = true; howTo(false); }); on('#quit', () => { if (G && ['classic', 'endless'].includes(G.mode) && G.score) { G.finish(); } else home(); }); });
-  // Keep the keyboard up during play: tapping the 3D view refocuses the answer box.
-  stage.addEventListener('pointerdown', () => { if (G && document.body.classList.contains('game') && scr.classList.contains('hide') && G.mode !== 'demo') setTimeout(() => $('#inp').focus({ preventScroll: true }), 0); });
+  // ---------- keep the keyboard up during play ----------
+  // iOS only opens the keyboard when focus() runs inside a tap or keypress, never from a timer, and once it's open
+  // it stays open as long as focus never leaves a text box. So: (1) every tap that starts or continues play focuses the
+  // answer box right then (PLAY opens it, so it's already up when the clock starts); (2) game buttons and the 3D view
+  // never take focus; (3) Enter is handled on the box itself instead of submitting the form.
+  const inp0 = $('#inp');
+  const playing = () => G && !G.dead && G.mode !== 'demo' && !G.paused && document.body.classList.contains('game') && scr.classList.contains('hide');
+  function kbKeep() { if (playing() && document.activeElement !== inp0) { try { inp0.focus({ preventScroll: true }); } catch (e) { } } }
+  app.addEventListener('click', e => { if (e.target.closest('input,textarea,select,[contenteditable]') && e.target !== inp0) return; kbKeep(); });
+  app.addEventListener('touchend', e => { if (!playing() || e.target === inp0 || e.target.closest('#screen')) return; kbKeep(); }, { passive: true });
+  ['#controls', '#stage'].forEach(sel => $(sel).addEventListener('pointerdown', e => { if (e.target !== inp0 && playing()) e.preventDefault(); }));
+  inp0.addEventListener('keydown', e => { if (e.key !== 'Enter' || e.isComposing) return; e.preventDefault();
+    if (G && !G.dead && G.mode !== 'demo') G.submit(inp0.value); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) persist(); });
 
   // ---------- boot ----------

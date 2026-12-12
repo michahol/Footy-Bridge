@@ -55,6 +55,22 @@
     const k = GMAP.get(f); if (k) for (const [n, kk] of GMAP) if (kk === k && n !== f) { out.add(n); for (const y of (NMAP.get(n) || [])) out.add(y); }
     out.delete(f); return Array.from(out); };
 
+  // Name equivalence for LINKING pillars (Jack Steven -> Steve Johnson, Stephen -> Stevie, Matt -> Matthew).
+  // Formal <-> short form one hop each way, plus spelling variants. Short forms only link to each other when they are
+  // the same stem (steve/stevie/stevo), so Jack/Jake or Bill/Liam never join up. Names that are really separate names
+  // or common surnames (Jackson, Harrison, Liam...) are left out of linking; typing them is still matched leniently.
+  const LINK_SKIP = new Set(['jackson', 'jaxon', 'jax', 'jacko', 'harrison', 'haz', 'tyson', 'archer', 'lucas', 'cornelius', 'neil', 'con',
+    'liam', 'kit', 'topher', 'sandy', 'chuck', 'hank', 'jock', 'ike', 'izzy', 'xander', 'lex']);
+  const LMAP = new Map(); const addL = (a, b) => { if (a === b) return; if (!LMAP.has(a)) LMAP.set(a, new Set()); LMAP.get(a).add(b); if (!LMAP.has(b)) LMAP.set(b, new Set()); LMAP.get(b).add(a); };
+  NICK.forEach(e => { const [f, ns] = e.split(':'); if (LINK_SKIP.has(f)) return; const list = ns.split(',').filter(n => !LINK_SKIP.has(n));
+    list.forEach(n => addL(f, n)); list.forEach(n => list.forEach(m => { if (n !== m && n.slice(0, 3) === m.slice(0, 3)) addL(n, m); })); });
+  const variants = n => { const k = GMAP.get(n); const out = [n]; if (k) for (const [m, kk] of GMAP) if (kk === k && m !== n) out.push(m); return out; };
+  const linkCache = new Map();
+  const linkKeys = tok => { const n = norm(tok); if (linkCache.has(n)) return linkCache.get(n);
+    const S = new Set(variants(n)); for (const v of [...S]) for (const x of (LMAP.get(v) || [])) S.add(x);
+    for (const v of [...S]) for (const x of variants(v)) S.add(x);
+    const keys = [...new Set([...S].map(key))]; linkCache.set(n, keys); return keys; };
+
   function dl(a, b, max) { // Damerau-Levenshtein (OSA) with early exit
     const la = a.length, lb = b.length; if (Math.abs(la - lb) > max) return max + 1;
     let p2 = null, p = Array.from({ length: lb + 1 }, (_, j) => j);
@@ -84,8 +100,14 @@
     P.forEach((p, i) => { push(byFirst, p.nf, i); push(byLast, p.nl, i); push(byFK, p.kf, i); push(byLK, p.kl, i); });
 
     // Players who can follow a token as its first name (R) or precede it as its surname (L), allowing spelling variants.
-    const followers = tok => byFK.get(key(tok)) || [];
-    const leaders = tok => byLK.get(key(tok)) || [];
+    // Nickname-aware both ways: the surname Steven is followed by Steve/Stevie/Stephen..., the first name Steve is led by the surname Steven.
+    const union = (m, tok) => { const ks = linkKeys(tok); if (ks.length === 1) return m.get(ks[0]) || [];
+      const out = new Set(); ks.forEach(k => (m.get(k) || []).forEach(j => out.add(j))); return [...out]; };
+    const followers = tok => union(byFK, tok);
+    const leaders = tok => union(byLK, tok);
+    // When a link only works through a nickname/short form, return [pillar name, answer's name] (e.g. ['Steven', 'Steve']).
+    const viaNick = (z, j) => { const g = P[z.g], p = P[j]; const a = z.type === 'R' ? g.l : g.f, b = z.type === 'R' ? p.f : p.l;
+      return key(a) === key(b) ? null : [a, b]; };
 
     const puzzles = [];
     P.forEach((p, i) => {
@@ -164,7 +186,7 @@
       return out; }
 
     return { P, HOF, card, puzzles, tiers, pick, check, extend, extendOptions, canExtend, rarity, RARITY, search, norm, key, followers, leaders,
-      byFirst, byLast, nickAlts, count: P.length, famousCount: P.filter(p => p.fam).length, name: i => P[i].f + ' ' + P[i].l, rng: mulberry32, hashStr };
+      byFirst, byLast, nickAlts, linkKeys, viaNick, count: P.length, famousCount: P.filter(p => p.fam).length, name: i => P[i].f + ' ' + P[i].l, rng: mulberry32, hashStr };
   }
   root.FBEngine = Engine;
   if (typeof module !== 'undefined') module.exports = Engine;
