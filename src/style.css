@@ -187,3 +187,9 @@ html,body{margin:0;padding:0;position:fixed;inset:0;overflow:hidden;background:v
 #clue .cnt.pulse{animation:sbump .4s ease-out;background:rgba(62,232,143,.2);border-color:var(--grn);color:var(--grn)}
 #found{position:absolute;left:8px;right:8px;bottom:calc((1 - var(--vf,1)) * 100% + 8px);display:flex;flex-wrap:wrap;gap:5px;justify-content:center;z-index:5;pointer-events:none}
 #found i{font-style:normal;font-weight:900;font-size:12px;padding:3px 9px;border-radius:999px;background:linear-gradient(180deg,#5cf2a8,#1fcf79);color:#00240f;box-shadow:0 4px 12px rgba(0,0,0,.35);text-transform:uppercase}
+
+/* keyboard nudge: shown only if a clock starts and the phone refused to open the keyboard */
+#controls.tapme #inp{border-color:var(--gold);animation:tapme 1s ease-in-out infinite}
+#controls.tapme #answer{position:relative}
+#controls.tapme #answer::after{content:'Tap to type';position:absolute;left:14px;top:50%;transform:translateY(-50%);font:800 15px var(--font);color:var(--gold);pointer-events:none;letter-spacing:.04em}
+@keyframes tapme{0%,100%{box-shadow:0 0 0 0 rgba(255,199,44,.0)}50%{box-shadow:0 0 0 6px rgba(255,199,44,.45)}}

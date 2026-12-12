@@ -130,6 +130,9 @@
   const app = $('#app'); let baseH = innerHeight, kbVis = 1, kbSeen = false; // kbSeen: this device reports its keyboard, so never guess
   const isTouch = matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window;
   function inputFocused() { const a = document.activeElement; return !!a && (a.id === 'inp' || a.classList.contains('txtin')); }
+  // Is the on-screen keyboard actually up for the answer box? (Where the browser reports its keyboard we know; elsewhere, focus is our best guess.)
+  function kbUp() { const a = document.activeElement; if (!a || a.id !== 'inp') return false; if (!isTouch) return true;
+    const vv = window.visualViewport; return !kbSeen || !vv || (baseH - vv.height) > 80; }
   function fitViewport() {
     const vv = window.visualViewport; const w = vv ? vv.width : innerWidth, h = vv ? vv.height : innerHeight;
     if (!inputFocused()) baseH = Math.max(innerHeight, vv ? vv.height : 0);
@@ -390,7 +393,7 @@
     if (this.paused) return;
     for (const p of this.pops) p.t -= dt; this.pops = this.pops.filter(p => { if (p.t <= 0) { p.e.remove(); return false; } return true; });
     if (this.phase === 'answer') {
-      if (!this.kbOpened && DIR.shot !== 'intro' && this.mode !== 'demo' && !this.tutHold) { this.kbOpened = true; const ip = $('#inp'); if (ip && document.activeElement !== ip) ip.focus({ preventScroll: true }); }
+      if (!this.kbOpened && DIR.shot !== 'intro' && this.mode !== 'demo' && !this.tutHold) { this.kbOpened = true; if (window.__kbEnsure) window.__kbEnsure(); }
       if (!(this.mode === 'demo' || this.tutHold) && DIR.shot !== 'intro') { const before = carsAt(this.elapsed); this.elapsed += dt; if (carsAt(this.elapsed) < before) { SFX.tick(); } }
       this.drawClock();
     } else if (this.phase === 'bonus') {
@@ -403,7 +406,7 @@
   };
   // Bonus phase: a 10 s countdown that resets to full after every correct bonus answer.
   const BONUS_SECS = 10;
-  Game.prototype.startBonusClock = function () { if (this.mode === 'tutorial' || this.mode === 'demo') { this.bTimer = null; return; } this.bTimer = BONUS_SECS; this.drawBonusClock(); };
+  Game.prototype.startBonusClock = function () { if (this.mode === 'tutorial' || this.mode === 'demo') { this.bTimer = null; return; } this.bTimer = BONUS_SECS; this.drawBonusClock(); if (window.__kbEnsure) window.__kbEnsure(); };
   Game.prototype.drawBonusClock = function () {
     const t = Math.max(0, this.bTimer || 0); const f = t / BONUS_SECS; const c = $('#tring');
     c.style.strokeDashoffset = (119.4 * (1 - f)).toFixed(1); c.style.stroke = f > 0.5 ? '#3ee88f' : f > 0.25 ? '#ffc72c' : '#ff5a4a';
@@ -453,7 +456,7 @@
     this.phase = 'bonus'; this.autoEnd = null; this.bTimer = null;
     const N = z.ans.length; this.drawCount();
     if (N <= 1) { this.autoEnd = 4.2; $('#clueL').innerHTML = `<b>${esc(E.name(j))}</b> ✓ — the only possible answer!`; }
-    else { $('#clueL').innerHTML = `<b style="color:var(--grn)">BONUS</b> ${N - 1} more ${z.type === 'R' ? esc(E.P[z.g].l) + ' ___' : '___ ' + esc(E.P[z.g].f)} answer${N > 2 ? 's' : ''} out there · 10s per answer`; this.revealSlot(j); this.startBonusClock(); }
+    else { $('#clueL').innerHTML = `<b style="color:var(--grn)">BONUS</b> ${N - 1} more possible ${z.type === 'R' ? esc(E.P[z.g].l) + ' ___' : '___ ' + esc(E.P[z.g].f)} answer${N > 2 ? 's' : ''} · 10s each`; this.revealSlot(j); this.startBonusClock(); }
     $('#btnGo').textContent = 'GO'; $('#btnSkip').textContent = 'Next ▶'; $('#btnHint').disabled = true;
     if (this.mode === 'tutorial' || this.mode === 'demo') tutAfter(this);
     checkAch(); this.updHud(); if (this.opts.online) online.pushState();
@@ -489,7 +492,7 @@
     $('#found').innerHTML = names.length > 1 ? names.map(n => `<i>${esc(n)}</i>`).join('') : ''; };
   Game.prototype.endBonus = function () { if (this.phase !== 'bonus') return; this.phase = 'cars'; this.autoEnd = null; this.bTimer = null; this.wait = (this.mode === 'tutorial' || this.mode === 'demo') ? 3 : 4.5;
     const z = this.z, N = z.ans.length, F = this.found.size; const miss = z.ans.filter(j => !this.found.has(j)).sort((a, c) => E.P[c].fam - E.P[a].fam);
-    if (miss.length && this.mode !== 'tutorial' && this.mode !== 'demo') toast(`<div>You found <b>${F} of ${N}</b></div><div class="res">Missed: ${esc(miss.slice(0, 4).map(E.name).join(', '))}${miss.length > 4 ? ' +' + (miss.length - 4) + ' more' : ''}</div>`, 3200);
+    if (miss.length && this.mode !== 'tutorial' && this.mode !== 'demo') toast(`<div>You found <b>${F} of ${N}</b> possible answers</div><div class="res">${miss.length} still out there</div>`, 2600);
     $('#btnSkip').textContent = 'Next ▶'; $('#clueL').innerHTML = `Found <b>${F}/${N}</b> · ${esc(E.name(z.g))} → ${esc([...this.found].map(j => z.type === 'R' ? E.P[j].l : E.P[j].f).join(', '))}`; };
   Game.prototype.chainText = function () { const b = this.active(); return b.pillars.map(p => p.text).join(' · '); };
   Game.prototype.add = function (n, b, p, cls) { if (this.p2 && this.turn === 1) this.p2.score += n; else this.score += n; this.roundScore += n; if (this.mode !== 'demo') { SAVE.points += n; SAVE.earned += n; } this.updHud();
@@ -503,8 +506,7 @@
     const z = this.z, b = this.active(); this.phase = 'cars'; this.wait = 3;
     const best = z.ans.slice().sort((a, c) => (E.P[c].fam - E.P[a].fam))[0]; const p = E.P[best];
     b.reveal(this.hidden, z.type === 'R' ? p.l : p.f); b.pillars[this.hidden].miss = true; b.pillars[this.hidden].hint = null;
-    const alts = z.ans.filter(x => x !== best).slice(0, 2).map(x => E.name(x));
-    toast(`<div>Skipped — <b>${z.ans.length}</b> possible answer${z.ans.length > 1 ? 's' : ''}, e.g. <b>${esc(E.name(best))}</b></div>${alts.length ? `<div class="res">Also: ${esc(alts.join(', '))}${z.ans.length > 3 ? ' +' + (z.ans.length - 3) + ' more' : ''}</div>` : ''}`, 2800);
+    toast(`<div>Skipped — <b>${z.ans.length}</b> possible answer${z.ans.length > 1 ? 's' : ''}, e.g. <b>${esc(E.name(best))}</b></div>`, 2600);
     SFX.miss(); buzz('bad'); SAVE.st.rounds++;
     this.log.push({ r: this.round, ok: false, name: E.name(best), given: E.name(z.g), p: this.turn });
     if (this.mode === 'classic' || this.mode === 'endless') { this.lives--; this.levelLost = true; this.updHud(); if (this.lives <= 0) { this.wait = 2.4; this.over = true; } }
@@ -811,7 +813,21 @@
   // never take focus; (3) Enter is handled on the box itself instead of submitting the form.
   const inp0 = $('#inp');
   const playing = () => G && !G.dead && G.mode !== 'demo' && !G.paused && document.body.classList.contains('game') && scr.classList.contains('hide');
-  function kbKeep() { if (playing() && document.activeElement !== inp0) { try { inp0.focus({ preventScroll: true }); } catch (e) { } } }
+  // Inside a tap: focus the box, or if it's focused but iOS left the keyboard down (focus() from a timer), bounce focus so it opens.
+  function kbKeep() { if (!playing()) return; try {
+      if (document.activeElement !== inp0) inp0.focus({ preventScroll: true });
+      else if (!kbUp()) { inp0.blur(); inp0.focus({ preventScroll: true }); }
+    } catch (e) { } kbNudge(false); }
+  // Every time a clock starts (new round, every bonus answer): make sure the keyboard is up. Without a tap a browser may refuse
+  // (e.g. after the player closed it with Done), so then the answer box pulses "Tap to type" until any tap reopens it.
+  function kbNudge(on) { const c = $('#controls'); if (c) c.classList.toggle('tapme', !!on); }
+  function kbEnsure() { if (!playing()) return; if (document.activeElement !== inp0) { try { inp0.focus({ preventScroll: true }); } catch (e) { } }
+    setTimeout(() => { if (playing()) kbNudge(!kbUp()); }, 450); }
+  window.__kbEnsure = kbEnsure;
+  inp0.addEventListener('focus', () => setTimeout(() => { if (kbUp()) kbNudge(false); }, 300));
+  if (window.visualViewport) visualViewport.addEventListener('resize', () => { if (kbUp()) kbNudge(false); });
+  // If something takes focus off the box mid-round (not a menu/screen), put it straight back.
+  inp0.addEventListener('blur', () => { setTimeout(() => { if (playing() && !inputFocused() && document.activeElement === document.body) kbEnsure(); }, 0); });
   app.addEventListener('click', e => { if (e.target.closest('input,textarea,select,[contenteditable]') && e.target !== inp0) return; kbKeep(); });
   app.addEventListener('touchend', e => { if (!playing() || e.target === inp0 || e.target.closest('#screen')) return; kbKeep(); }, { passive: true });
   ['#controls', '#stage'].forEach(sel => $(sel).addEventListener('pointerdown', e => { if (e.target !== inp0 && playing()) e.preventDefault(); }));
