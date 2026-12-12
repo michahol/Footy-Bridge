@@ -590,13 +590,13 @@ void main(){
   else if(uPat==6){ // buildings: per-tower tint in vC, anti-aliased windows that settle into steady floor bands with distance
     alb = vC; float seed = hash(vC*113.0+0.37); float lum = dot(vC, vec3(0.3,0.59,0.11));
     float side = abs(N.x) > 0.5 ? 0.8 : 1.0; // the two facade directions read as different planes
-    if (N.y > 0.5) { alb *= 0.55; rough = 0.9; emis += vC*0.05*uNight; }
+    if (N.y > 0.5) { alb = mix(alb, vec3(0.12,0.14,0.19), uNight)*0.55; rough = 0.9; }
     else {
       bool glassy = lum < 0.3; // dark glass = curtain wall (wide panes); light stone/concrete = punched windows
       vec2 pitch = vec2(glassy ? 1.0/(1.6+seed*0.6) : 1.0/(2.2+seed*0.8), 1.0/3.2);
       vec2 c = vUv*pitch + vec2(seed*31.0, 0.0);
       vec2 fw = clamp(fwidth(c), vec2(1e-4), vec2(64.0));
-      vec2 lodv = smoothstep(vec2(0.08), vec2(0.25), fw);                  // per axis: are bays / floors still bigger than a pixel?
+      vec2 lodv = smoothstep(vec2(0.22), vec2(0.55), fw);                  // per axis: are bays / floors still bigger than a pixel?
       float lod = max(lodv.x, lodv.y);
       float x0 = glassy ? 0.06 : 0.2, x1 = glassy ? 0.94 : 0.8, y0 = glassy ? 0.12 : 0.24, y1 = glassy ? 0.9 : 0.84;
       // exact box-filtered window grid: crisp up close, settles to its average far away, never shimmers
@@ -605,19 +605,19 @@ void main(){
       // which windows are lit: single windows up close (in blocks of 2 floors x 5 bays, offices lit together),
       // whole floors when the bays get too small, smooth patches when the floors do too
       float band = hash(vec3(floor(ci/vec2(5.0, 2.0)), seed*41.0 + 7.0));
-      float densN = band*band*band*0.9 + 0.03;
-      float row = hash(vec3(floor(ci.x/12.0), ci.y, seed*23.0)); float densR = row*row*row*0.8 + 0.03;
-      float nz = noise(vec3(vUv.x*0.035, vUv.y*0.06, seed*19.0)); float densF = 0.06 + 0.3*nz*nz;
-      float k = 0.5 + 0.7*seed;
+      float densN = 0.12 + 0.45*band;
+      float row = hash(vec3(floor(ci.x/12.0), ci.y, seed*23.0)); float densR = 0.05 + 0.45*row*row;
+      float nz = noise(vec3(vUv.x*0.035, vUv.y*0.06, seed*19.0)); float densF = 0.06 + 0.12*nz;
+      float k = 0.7 + 0.4*seed;
       float litCell = step(1.0 - clamp(densN*k, 0.0, 0.85), hash(vec3(ci, seed*13.0)));
       float lit = mix(mix(litCell, densR*k, lodv.x), densF*k, lodv.y);
-      vec3 wc = mix(vec3(1.0,0.76,0.42), vec3(0.78,0.88,1.0), step(0.55, seed)); // warm or cool office light per tower
+      vec3 wc = mix(vec3(1.0,0.8,0.45), vec3(0.85,0.92,1.0), step(0.7, seed)); // mostly warm, some cool-white towers
       wc *= 0.8 + 0.4*mix(hash(vec3(ci.yx, seed)), 0.5, lod);
-      alb = mix(alb*side*mix(1.0, 0.55, uNight), vec3(0.04,0.05,0.08), win*0.85);
+      alb = mix(mix(alb, vec3(0.22,0.26,0.34), uNight)*side, vec3(0.04,0.05,0.08), win*0.85); // by night every tower is the same dark blue-grey
       rough = mix(rough, 0.1, win); metal = mix(metal, 0.35, win*(1.0-uNight));
-      emis += win*lit*wc*uNight*1.2*(side < 0.9 ? 0.7 : 1.0);
+      emis += win*lit*wc*uNight*mix(1.9, 1.0, lod)*(side < 0.9 ? 0.8 : 1.0);
       float up = 1.0 - smoothstep(0.0, 70.0, wp.y);                      // street-light glow washing the lower floors
-      emis += vC*side*uNight*(0.012 + 0.05*up);
+      emis += vec3(0.5,0.45,0.4)*side*uNight*0.03*up;
     }
   }
   vec3 V = normalize(uCam - wp); vec3 L = normalize(uSunDir);
