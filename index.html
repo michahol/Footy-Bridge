@@ -250,14 +250,20 @@ window.FB_HOF=[{"n":"Gary Ablett","c":"Hawthorn, Geelong","y":"1982-1996","g":"2
   }
   // Spelling variants of the same name (not nicknames like Tom/Thomas: those are different names).
   const GROUPS = [
-    'jarrod jarryd jared jarred jarrad jarod jarrold', 'zac zach zack zak zak', 'nic nick nik', 'matt mat', 'matthew mathew mattew',
-    'steven stephen stevan', 'sean shaun shawn shaune', 'lachie lachy lochie lachey lochy', 'brodie brody brodi', 'kieren kieran kieron kyran',
-    'geoff jeff', 'jon john', 'phillip philip phil', 'jye jy', 'tye ty', 'eddie eddy eddi', 'bobby bobbie', 'robbie robby', 'tommy tommie',
-    'callum calum kallum', 'mitchell mitchel', 'isaac issac isac', 'jayden jaden jaiden jaydon jadon', 'brayden braden braydon braiden', 'kade cade',
-    'kane cain kaine', 'marc mark', 'hayden haydn haydon', 'ollie olly', 'zane zayne', 'corey cory kory', 'darcy darcey', 'rhys reece reese rees',
-    'aiden aidan aydan', 'connor conor', 'dayne dane', 'jordan jordon', 'shane shayne', 'troy troye', 'sam sammy', 'tom tommy', 'les leslie',
-    'alastair alistair allister alister', 'jeremy jeremey', 'jaxon jackson jaxson', 'brendan brendon', 'damian damien', 'adrian adrien',
-    'rohan rowan', 'allan alan allen', 'neville nevill', 'lyall lyle', 'karl carl', 'kristian christian', 'travis travers'
+    'jarrod jarryd jared jarred jarrad jarod jarrold jaryd jarad jarrad', 'zac zach zack zak', 'nic nick nik', 'matt mat', 'matthew mathew mattew matthieu matthiue',
+    'steven stephen stevan stefan stephan', 'sean shaun shawn shaune', 'lachie lachy lochie lachey lochy', 'brodie brody brodi', 'kieren kieran kieron kyran keiran',
+    'geoff jeff', 'jon john', 'phillip philip phil', 'jye jy jhye', 'tye ty', 'eddie eddy eddi', 'bobby bobbie', 'robbie robby', 'tommy tommie',
+    'callum calum kallum', 'mitchell mitchel', 'isaac issac isac izak izaac iszac', 'jayden jaden jaiden jaydon jadon jaidyn', 'brayden braden braydon braiden braeden', 'kade cade',
+    'kane cain kaine kayne kain', 'marc mark', 'hayden haydn haydon haiden haydyn', 'ollie olly olli', 'zane zayne zaine', 'corey cory kory', 'darcy darcey', 'rhys reece reese rees rhyce',
+    'aiden aidan aydan ayden aidyn', 'connor conor', 'dayne dane', 'jordan jordon', 'shane shayne', 'troy troye', 'sam sammy', 'tom tommy', 'les leslie',
+    'alastair alistair allister alister', 'jeremy jeremey jeromey', 'jaxon jackson jaxson', 'brendan brendon', 'damian damien', 'adrian adrien',
+    'rohan rowan', 'allan alan allen', 'neville nevill', 'lyall lyle', 'karl carl', 'travis travers',
+    'glenn glen', 'daryl darryl darrel darel daryn', 'brett bret', 'will wil', 'thomas tomas', 'nicholas nicolas', 'jacob jakob', 'caleb kaleb calib',
+    'lachlan lochlan lauchlan', 'oscar oskar osca', 'lucas lukas', 'jimmy jimmie jimmi', 'tim timm', 'rob robb', 'brad bradd', 'adam addam', 'jed jedd',
+    'danny dannie', 'billy billie', 'toby tobie tobe', 'jason jayson', 'mike myke', 'jordie jordy', 'jamie jaymie jaime', 'neil neale', 'fraser frazer',
+    'riley ryley reilly', 'tyler tylar', 'ryan rhyan', 'damon damen', 'darren darrin darron', 'gerard gerrard', 'dermot dermott', 'finbar finnbar',
+    'koby coby kobe', 'casey kasey', 'brandon brandan', 'lindsay lindsey', 'isaiah isiah', 'dwayne duane dwaine', 'warwick warrick', 'bailey bayley',
+    'harvey harvie', 'quinton quenton quinten', 'jonathan jonathon johnathan', 'robert robbert', 'shae shay', 'mackenzie mckenzie'
   ];
   const GMAP = new Map(); GROUPS.forEach((g, i) => g.split(' ').forEach(n => { if (!GMAP.has(n)) GMAP.set(n, '#' + i); }));
   // loose phonetic-ish key: doubled letters, -ie/-y endings, ph/ck
@@ -284,7 +290,13 @@ window.FB_HOF=[{"n":"Gary Ablett","c":"Hawthorn, Geelong","y":"1982-1996","g":"2
     'richard:rick,ricky,rich,richie,dick|robert:rob,robbie,bob,bobby,bert|roderick:rod|rodney:rod|ronald:ron,ronnie|russell:russ|samuel:sam,sammy|' +
     'sebastian:seb|shannon:shan|simon:si|stanley:stan|stephen:steve,stevie,stevo|steven:steve,stevie,stevo|stewart:stu|stuart:stu|terence:terry|terrence:terry|' +
     'theodore:theo,ted|thomas:tom,tommy|timothy:tim,timmy|tobias:toby|travis:trav|trevor:trev|tyrone:ty|tyson:ty|vincent:vince|walter:wally,walt|' +
-    'wesley:wes|william:will,bill,billy,willie,liam,willy|xavier:xav|zachary:zac,zach,zak,zack|zachariah:zac,zach').split('|');
+    'wesley:wes|william:will,bill,billy,willie,liam,willy|xavier:xav|zachary:zac,zach,zak,zack|zachariah:zac,zach|' +
+    'ashley:ash|ashton:ash|victor:vic|sydney:syd,sid|sidney:sid,syd|mervyn:merv|clement:clem|vincent:vin|constantine:con|domenic:dom|domenico:dom|' +
+    'herbert:herbie|albert:alby|horace:horrie|percy:perce|percival:perce|ernest:ern|cecil:cec|maurice:maurie|vivian:viv|valentine:val|elijah:eli|' +
+    'finlay:finn|finnegan:finn|jonathan:jonty|alexander:alec|christopher:christy|george:geordie|jedidiah:jed|jedediah:jed|tyler:ty|tyrell:ty|' +
+    'mackenzie:mac,mack|caleb:cal|harvey:harv|dougal:doug|rupert:rupe|brenton:bren|declan:dec|dexter:dex|fergus:fergie,gus|gavin:gav|julian:jules|' +
+    'nigel:nige|quinton:quinn|raphael:raph|sullivan:sully|wilfred:wilf,fred|benedict:ben|jerome:jerry|stanislaus:stan|jacob:jakey|thomas:thommo|' +
+    'matthew:mattie|bradley:bradd|samuel:sammo|nathan:natho|daniel:danno|michael:micko|anthony:tone').split('|');
   const NMAP = new Map(); const addN = (a, b) => { if (a === b) return; if (!NMAP.has(a)) NMAP.set(a, new Set()); NMAP.get(a).add(b); };
   NICK.forEach(e => { const [f, ns] = e.split(':'); const list = ns.split(','); list.forEach(n => { addN(f, n); addN(n, f); });
     list.forEach(n => list.forEach(m => addN(n, m))); });
@@ -293,12 +305,10 @@ window.FB_HOF=[{"n":"Gary Ablett","c":"Hawthorn, Geelong","y":"1982-1996","g":"2
     const k = GMAP.get(f); if (k) for (const [n, kk] of GMAP) if (kk === k && n !== f) { out.add(n); for (const y of (NMAP.get(n) || [])) out.add(y); }
     out.delete(f); return Array.from(out); };
 
-  // Name equivalence for LINKING pillars (Jack Steven -> Steve Johnson, Stephen -> Stevie, Matt -> Matthew).
+  // Name equivalence for LINKING pillars (Jack Steven -> Steve Johnson, Jeremy Cameron -> Cam Rayner, Matt -> Matthew).
   // Formal <-> short form one hop each way, plus spelling variants. Short forms only link to each other when they are
-  // the same stem (steve/stevie/stevo), so Jack/Jake or Bill/Liam never join up. Names that are really separate names
-  // or common surnames (Jackson, Harrison, Liam...) are left out of linking; typing them is still matched leniently.
-  const LINK_SKIP = new Set(['jackson', 'jaxon', 'jax', 'jacko', 'harrison', 'haz', 'tyson', 'archer', 'lucas', 'cornelius', 'neil', 'con',
-    'liam', 'kit', 'topher', 'sandy', 'chuck', 'hank', 'jock', 'ike', 'izzy', 'xander', 'lex']);
+  // the same stem (steve/stevie/stevo), so Jack/Jake or Bill/Liam (two different short forms) never join up.
+  const LINK_SKIP = new Set(['cornelius', 'augustine', 'augustus']); // Neil/Con/Gus are names in their own right here
   const LMAP = new Map(); const addL = (a, b) => { if (a === b) return; if (!LMAP.has(a)) LMAP.set(a, new Set()); LMAP.get(a).add(b); if (!LMAP.has(b)) LMAP.set(b, new Set()); LMAP.get(b).add(a); };
   NICK.forEach(e => { const [f, ns] = e.split(':'); if (LINK_SKIP.has(f)) return; const list = ns.split(',').filter(n => !LINK_SKIP.has(n));
     list.forEach(n => addL(f, n)); list.forEach(n => list.forEach(m => { if (n !== m && n.slice(0, 3) === m.slice(0, 3)) addL(n, m); })); });
@@ -520,6 +530,10 @@ vec3 skyCol(vec3 d){
   return c;
 }
 vec3 aces(vec3 x){ return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14),0.0,1.0); }
+float fpulse(float x, float w, float a, float b){ // fraction of [x-w/2, x+w/2] whose fract lies in [a,b]
+  float l = x - w*0.5, r = x + w*0.5;
+  float Fl = floor(l)*(b-a) + clamp(fract(l), a, b) - a, Fr = floor(r)*(b-a) + clamp(fract(r), a, b) - a;
+  return clamp((Fr - Fl)/w, 0.0, 1.0); }
 float hash(vec3 p){ p = fract(p*0.3183099+0.1); p *= 17.0; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
 float noise(vec3 x){ vec3 i=floor(x), f=fract(x); f=f*f*(3.0-2.0*f);
   return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),
@@ -573,12 +587,38 @@ void main(){
     else { alb = mix(uRock0, uRock1, n)*(0.8+0.25*smoothstep(0.4,0.6,fract(wp.y*0.3+n))); rough=0.9; }
     alb = mix(alb, vC, pm);
   } else if(uPat==4){ alb *= 0.9+0.15*noise(wp*4.0); }
-  else if(uPat==6){ // buildings with windows
-    vec2 g = vec2(wp.x+wp.z, wp.y); vec2 f = fract(g*vec2(0.55,0.45)); float win = step(0.25,f.x)*step(f.x,0.75)*step(0.3,f.y)*step(f.y,0.75);
-    float lit = step(0.55, hash(floor(vec3(g*vec2(0.55,0.45), 3.0))));
-    alb = mix(alb, vec3(0.08,0.1,0.13), win*0.85);
-    emis += win*lit*vec3(1.0,0.8,0.45)*uNight*1.6;
-    rough = mix(rough, 0.15, win);
+  else if(uPat==6){ // buildings: per-tower tint in vC, anti-aliased windows that settle into steady floor bands with distance
+    alb = vC; float seed = hash(vC*113.0+0.37); float lum = dot(vC, vec3(0.3,0.59,0.11));
+    float side = abs(N.x) > 0.5 ? 0.8 : 1.0; // the two facade directions read as different planes
+    if (N.y > 0.5) { alb *= 0.55; rough = 0.9; emis += vC*0.05*uNight; }
+    else {
+      bool glassy = lum < 0.3; // dark glass = curtain wall (wide panes); light stone/concrete = punched windows
+      vec2 pitch = vec2(glassy ? 1.0/(1.6+seed*0.6) : 1.0/(2.2+seed*0.8), 1.0/3.2);
+      vec2 c = vUv*pitch + vec2(seed*31.0, 0.0);
+      vec2 fw = clamp(fwidth(c), vec2(1e-4), vec2(64.0));
+      vec2 lodv = smoothstep(vec2(0.08), vec2(0.25), fw);                  // per axis: are bays / floors still bigger than a pixel?
+      float lod = max(lodv.x, lodv.y);
+      float x0 = glassy ? 0.06 : 0.2, x1 = glassy ? 0.94 : 0.8, y0 = glassy ? 0.12 : 0.24, y1 = glassy ? 0.9 : 0.84;
+      // exact box-filtered window grid: crisp up close, settles to its average far away, never shimmers
+      float win = fpulse(c.x, fw.x, x0, x1) * fpulse(c.y, fw.y, y0, y1);
+      vec2 ci = floor(c);
+      // which windows are lit: single windows up close (in blocks of 2 floors x 5 bays, offices lit together),
+      // whole floors when the bays get too small, smooth patches when the floors do too
+      float band = hash(vec3(floor(ci/vec2(5.0, 2.0)), seed*41.0 + 7.0));
+      float densN = band*band*band*0.9 + 0.03;
+      float row = hash(vec3(floor(ci.x/12.0), ci.y, seed*23.0)); float densR = row*row*row*0.8 + 0.03;
+      float nz = noise(vec3(vUv.x*0.035, vUv.y*0.06, seed*19.0)); float densF = 0.06 + 0.3*nz*nz;
+      float k = 0.5 + 0.7*seed;
+      float litCell = step(1.0 - clamp(densN*k, 0.0, 0.85), hash(vec3(ci, seed*13.0)));
+      float lit = mix(mix(litCell, densR*k, lodv.x), densF*k, lodv.y);
+      vec3 wc = mix(vec3(1.0,0.76,0.42), vec3(0.78,0.88,1.0), step(0.55, seed)); // warm or cool office light per tower
+      wc *= 0.8 + 0.4*mix(hash(vec3(ci.yx, seed)), 0.5, lod);
+      alb = mix(alb*side*mix(1.0, 0.55, uNight), vec3(0.04,0.05,0.08), win*0.85);
+      rough = mix(rough, 0.1, win); metal = mix(metal, 0.35, win*(1.0-uNight));
+      emis += win*lit*wc*uNight*1.2*(side < 0.9 ? 0.7 : 1.0);
+      float up = 1.0 - smoothstep(0.0, 70.0, wp.y);                      // street-light glow washing the lower floors
+      emis += vC*side*uNight*(0.012 + 0.05*up);
+    }
   }
   vec3 V = normalize(uCam - wp); vec3 L = normalize(uSunDir);
   float sh = shadowAt();
@@ -765,6 +805,17 @@ void main(){
     this.fbo = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo);
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.ftex, 0);
     gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, this.frb);
+    // 4x MSAA target (smooths building edges and cables); resolved into ftex before post. Falls back silently.
+    if (this.msFbo) { gl.deleteFramebuffer(this.msFbo); gl.deleteRenderbuffer(this.msC); gl.deleteRenderbuffer(this.msD); this.msFbo = null; }
+    try { const ns = Math.min(4, gl.getParameter(gl.MAX_SAMPLES) || 0);
+      if (ns >= 2 && !this.noMsaa) {
+        this.msC = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, this.msC); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, ns, gl.RGBA8, w, h);
+        this.msD = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, this.msD); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, ns, gl.DEPTH_COMPONENT24, w, h);
+        this.msFbo = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, this.msFbo);
+        gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, this.msC);
+        gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, this.msD);
+        if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) { gl.deleteFramebuffer(this.msFbo); this.msFbo = null; this.noMsaa = true; }
+      } } catch (e) { this.msFbo = null; this.noMsaa = true; }
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   };
 
@@ -782,7 +833,7 @@ void main(){
       for (const v of views) for (const it of v.items) { if (it.cast === false || it.hidden) continue; gl.uniformMatrix4fv(this.shadow.u.uModel, false, it.model); gl.bindVertexArray(it.mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, it.mesh.count); }
       gl.disable(gl.POLYGON_OFFSET_FILL);
     }
-    gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.msFbo || this.fbo);
     gl.viewport(0, 0, W, H); gl.disable(gl.SCISSOR_TEST); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.enable(gl.SCISSOR_TEST);
     for (const v of views) {
@@ -833,6 +884,8 @@ void main(){
       }
     }
     gl.disable(gl.SCISSOR_TEST);
+    if (this.msFbo) { gl.bindFramebuffer(gl.READ_FRAMEBUFFER, this.msFbo); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, this.fbo);
+      gl.blitFramebuffer(0, 0, W, H, 0, 0, W, H, gl.COLOR_BUFFER_BIT, gl.NEAREST); gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null); }
     // post
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.disable(gl.DEPTH_TEST);
     gl.useProgram(this.post.p); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.ftex);
@@ -948,16 +1001,46 @@ void main(){
 
   // ---------- Melbourne: CBD skyline from the West Gate / Yarra mouth, stylised ----------
   // Bearing a (same sense as the camera yaw): the camera looks along (-sin a, -cos a). Portrait views see a ≈ 0.57–0.99, landscape ≈ -0.3–0.9.
-  const at = (a, r) => [-Math.sin(a) * r * 2.1, -Math.cos(a) * r * 2.1]; // CBD sits ~5 km off, so push it well back
+  const CBD_K = 1.75; const at = (a, r) => [-Math.sin(a) * r * CBD_K, -Math.cos(a) * r * CBD_K]; // CBD sits well off, pushed back (but close enough to read as buildings)
   const near = (a, r) => [-Math.sin(a) * r, -Math.cos(a) * r];
-  function buildMelbCity(city, glows, rnd) {
-    for (let i = 0; i < 120; i++) { const a = 0.05 + rnd() * 1.15; const r = 470 + rnd() * 230; const [x, z] = at(a, r);
-      const core = Math.exp(-Math.pow((a - 0.7) / 0.2, 2)); const h = 22 + (30 + 120 * core) * (0.35 + 0.65 * Math.pow(rnd(), 1.3)); const w = 10 + rnd() * 14;
-      city.box(x, h / 2 - 2, z, w, h, 10 + rnd() * 14, [1, 1, 1], true); if (h > 110 && rnd() < 0.6) glows.push([x, h + 1.5, z, 1, 0.12, 0.08, 4.5]); }
+  // Facade tints (albedo, also seeds each tower's window style in the shader): dark/blue/teal/bronze glass, steel, sandstone, white concrete.
+  const TINTS = [[0.12, 0.14, 0.17], [0.17, 0.23, 0.31], [0.15, 0.26, 0.29], [0.28, 0.23, 0.19], [0.4, 0.43, 0.48], [0.52, 0.46, 0.37], [0.6, 0.6, 0.58]];
+  const tintOf = (rnd, bias) => { const t = TINTS[Math.min(TINTS.length - 1, Math.floor(Math.pow(rnd(), bias || 1) * TINTS.length))]; const j = 0.9 + rnd() * 0.2; return t.map(c => c * j); };
+  // One tower on a lot: podium, shaft, optional setback, rooftop plant, mast and a lit crown. Boxes only stack (never side by side),
+  // so no two faces ever sit in the same plane: no z-fighting shimmer at distance.
+  function addTower(city, litG, glows, rnd, x, z, w, d, h, tint) {
+    tint = tint || tintOf(rnd);
+    let sw = w, sd = d, y0 = -2;
+    if (h > 45 && w > 15 && d > 15 && rnd() < 0.75) { const ph = 7 + rnd() * 9; const pt = tintOf(rnd, 0.7);
+      city.box(x, y0 + ph / 2, z, w, ph, d, pt); y0 += ph - 0.6; sw = w * (0.68 + rnd() * 0.22); sd = d * (0.68 + rnd() * 0.22); }
+    const top = h; let cut = top;
+    if (h > 85 && rnd() < 0.5) cut = top * (0.62 + rnd() * 0.18);
+    city.box(x, (y0 + cut) / 2, z, sw, cut - y0, sd, tint);
+    let tw = sw, td = sd;
+    if (cut < top) { tw = sw * (0.62 + rnd() * 0.2); td = sd * (0.62 + rnd() * 0.2); city.box(x, (cut - 0.6 + top) / 2, z, tw, top - cut + 0.6, td, tint); }
+    if (h > 30) city.box(x + (rnd() - 0.5) * tw * 0.3, top + 1.6, z + (rnd() - 0.5) * td * 0.3, tw * (0.3 + rnd() * 0.25), 3.6, td * (0.3 + rnd() * 0.25), [0.2, 0.21, 0.23]);
+    if (h > 120 && rnd() < 0.35) { city.box(x, top + 12, z, 1.1, 22, 1.1, [0.55, 0.56, 0.6]); glows.push([x, top + 23.5, z, 1, 0.12, 0.08, 4.5]); }
+    else if (h > 105) glows.push([x + tw * 0.45, top + 0.6, z + td * 0.45, 1, 0.12, 0.08, 3.5]);
+    if (h > 90 && rnd() < 0.4) { const k = ['crownW', 'crownB', 'crownG'][Math.floor(rnd() * 3)];
+      litG(k, { crownW: [0.85, 0.92, 1.0], crownB: [0.35, 0.55, 1.0], crownG: [1.0, 0.75, 0.35] }[k]).box(x, top - 1.4, z, tw + 0.3, 1.4, td + 0.3, [1, 1, 1], 1); }
   }
-  function buildMelbourne(marks, glows, litG, rnd) {
-    const H6 = new Geo(); const glass = (c) => c; const red = [1, 0.12, 0.08];
-    const tower = (a, r, w, d, h, col, taper) => { const [x, z] = at(a, r); H6.box(x, h / 2 - 2, z, w, h, d, col, 0, taper || 0); return [x, z]; };
+  // Melbourne CBD: a street grid of lots (Hoddle-grid style) in the arc the camera sees, tallest at the core,
+  // stepping down to low-rise at the fringes. Lots that would touch a landmark are left clear.
+  function buildMelbCity(city, glows, litG, rnd, taken) {
+    const P = 30, A0 = 0.05, A1 = 1.2, R0 = 470, R1 = 720;
+    for (let gx = -1600; gx <= 300; gx += P) for (let gz = -1600; gz <= -200; gz += P) {
+      const R = Math.hypot(gx, gz) / CBD_K, a = Math.atan2(-gx, -gz); if (a < A0 || a > A1 || R < R0 || R > R1) continue;
+      const core = Math.exp(-Math.pow((a - 0.7) / 0.22, 2)) * Math.exp(-Math.pow((R - 570) / 120, 2));
+      if (rnd() > 0.18 + 0.55 * core) continue;
+      const w = 12 + rnd() * 12, d = 12 + rnd() * 12; const x = gx + (rnd() - 0.5) * (P - 4 - w), z = gz + (rnd() - 0.5) * (P - 4 - d);
+      if (taken.some(([tx, tz, tr]) => Math.abs(tx - x) < tr + w / 2 + 3 && Math.abs(tz - z) < tr + d / 2 + 3)) continue;
+      const h = 10 + (14 + 165 * core) * (0.22 + 0.78 * Math.pow(rnd(), 1.6));
+      addTower(city, litG, glows, rnd, x, z, w, d, h);
+    }
+  }
+  function buildMelbourne(marks, glows, litG, rnd, taken) {
+    const H6 = new Geo();
+    const tower = (a, r, w, d, h, col, taper) => { const [x, z] = at(a, r); H6.box(x, h / 2 - 2, z, w, h, d, col, 0, taper || 0); taken.push([x, z, Math.max(w, d) / 2]); return [x, z]; };
     // Australia 108 (tallest): slim tower with the gold "starburst" band
     let [x, z] = tower(0.69, 520, 20, 16, 250, [0.55, 0.6, 0.68], 2.5);
     litG('gold', [1.0, 0.72, 0.25]).box(x, 250 * 0.7, z, 22, 7, 18, [1, 1, 1], 1); glows.push([x, 250, z, 1, 0.12, 0.08, 6]);
@@ -970,7 +1053,7 @@ void main(){
     [x, z] = tower(0.56, 590, 18, 18, 195, [0.62, 0.6, 0.56]); marks.box(x, 195 + 18, z, 1.4, 36, 1.4, [0.7, 0.7, 0.72], 0); glows.push([x, 231, z, 1, 0.12, 0.08, 6]);
     tower(0.52, 610, 20, 20, 190, [0.5, 0.52, 0.56]); tower(0.66, 610, 26, 16, 150, [0.36, 0.42, 0.5]);
     // Arts Centre spire: lit lattice cone on a low base
-    [x, z] = at(0.85, 420); const sp = litG('spire', [0.55, 0.7, 1.0]); H6.box(x, 8, z, 40, 20, 30, [0.4, 0.38, 0.36], 0);
+    [x, z] = at(0.85, 420); taken.push([x, z, 24]); const sp = litG('spire', [0.55, 0.7, 1.0]); H6.box(x, 8, z, 40, 20, 30, [0.4, 0.38, 0.36], 0);
     const N = 8, base = 14, top = 150;
     for (let i = 0; i < N; i++) { const a0 = i / N * Math.PI * 2, a1 = (i + 1) / N * Math.PI * 2;
       sp.beam([x + Math.cos(a0) * base, 16, z + Math.sin(a0) * base], [x, top, z], 1.4, [1, 1, 1], 1);
@@ -978,11 +1061,11 @@ void main(){
         sp.beam([x + Math.cos(a0) * rr, y, z + Math.sin(a0) * rr], [x + Math.cos(a1) * rr, y, z + Math.sin(a1) * rr], 1.0, [1, 1, 1], 1); } }
     glows.push([x, top + 2, z, 1, 1, 1, 9]); glows.push([x, 70, z, 0.5, 0.6, 1, 26]);
     // Flinders Street Station: long yellow facade, green dome, clock tower; outlined in warm light
-    [x, z] = at(0.73, 395); marks.box(x, 9, z, 90, 18, 16, [0.85, 0.62, 0.22], 0); marks.cyl(x - 10, 26, z, 9, 7, 14, 12, [0.25, 0.45, 0.3], 0);
+    [x, z] = at(0.73, 395); taken.push([x, z, 46]); marks.box(x, 9, z, 90, 18, 16, [0.85, 0.62, 0.22], 0); marks.cyl(x - 10, 26, z, 9, 7, 14, 12, [0.25, 0.45, 0.3], 0);
     marks.box(x + 36, 22, z, 8, 44, 8, [0.85, 0.62, 0.22], 0); litG('warm', [1.0, 0.75, 0.35]).box(x, 18.3, z + 8.1, 90, 1.2, 0.4, [1, 1, 1], 1);
     glows.push([x - 10, 34, z, 1, 0.8, 0.45, 12]); glows.push([x + 36, 40, z + 4.5, 1, 0.95, 0.8, 5]);
     // MCG: bowl with six light towers
-    const [cx, cz] = at(0.95, 540);
+    const [cx, cz] = at(0.95, 540); taken.push([cx, cz, 72]);
     for (let i = 0; i < 30; i++) { const a = i / 30 * Math.PI * 2; marks.box(cx + Math.cos(a) * 52, 10, cz + Math.sin(a) * 42, 14, 20 + (i % 2) * 2, 14, [0.8, 0.8, 0.84], true); }
     for (let i = 0; i < 6; i++) { const a = (i + 0.5) / 6 * Math.PI * 2; const lx = cx + Math.cos(a) * 66, lz = cz + Math.sin(a) * 54;
       marks.cyl(lx, 34, lz, 1.6, 1.0, 68, 6, [0.6, 0.6, 0.62], 0); litG('flood', [1, 0.97, 0.88]).box(lx, 69, lz, 12, 5, 2.5, [1, 1, 1], 1); glows.push([lx, 69, lz, 1, 0.97, 0.88, 26]); }
@@ -1026,12 +1109,20 @@ void main(){
       if (m === 'mountain') { g.cyl(-120, 90, -620, 420, 40, 200, 11, hex('#2f3f2c'), true); g.cyl(-120, 200, -620, 60, 8, 30, 11, [0.92, 0.94, 0.96], true); }
     }
     const lit = {}; const litG = (k, col) => (lit[k] = lit[k] || { g: new Geo(), col }).g; let heroes = null;
-    if (env.melb) heroes = buildMelbourne(marks, glows, litG, rnd);
+    const taken = [];
+    if (env.melb) heroes = buildMelbourne(marks, glows, litG, rnd, taken);
     const city = new Geo(); const c = env.city;
-    if (c) for (let i = 0; i < c.n; i++) { const t = i / c.n; const x = lerp(c.x0, c.x1, t) + rnd() * 6, z = c.z - rnd() * 90; const w = c.thin ? 7 + rnd() * 6 : 8 + rnd() * 12;
-      const h = c.hmin + Math.pow(rnd(), 1.8) * (c.hmax - c.hmin); city.box(x, h / 2 - 2, z, w, h, c.thin ? 7 + rnd() * 6 : 8 + rnd() * 12, [1, 1, 1], true);
-      if (h > 90 && rnd() < 0.5) glows.push([x, h + 1, z, 1, 0.15, 0.1, 4]); }
-    if (env.melb) buildMelbCity(city, glows, rnd);
+    if (c) { // other cities: rows of lots behind the waterfront, tallest in the middle of the row
+      const rows = 3, P = c.thin ? 16 : 22, perRow = Math.max(4, Math.round((c.x1 - c.x0) / P));
+      for (let r = 0; r < rows; r++) for (let i = 0; i < perRow; i++) {
+        if (rnd() > Math.min(0.95, c.n / (perRow * rows) * 1.6)) continue;
+        const t = (i + 0.5) / perRow, mid = Math.exp(-Math.pow((t - 0.5) / 0.3, 2));
+        const w = c.thin ? 8 + rnd() * 5 : 10 + rnd() * (P - 13), d = c.thin ? 8 + rnd() * 5 : 10 + rnd() * 10;
+        const x = c.x0 + (i + 0.5) * P + (rnd() - 0.5) * (P - 2 - w), z = c.z - r * 30 - rnd() * 6;
+        const h = c.hmin + (c.hmax - c.hmin) * Math.pow(rnd(), 1.5) * (0.45 + 0.55 * mid) * (r === 0 ? 0.75 : 1);
+        addTower(city, litG, glows, rnd, x, z, w, d, h);
+      } }
+    if (env.melb) buildMelbCity(city, glows, litG, rnd, taken);
     const litM = Object.values(lit).map(o => ({ mesh: R.mesh(o.g), col: o.col }));
     return { hills: R.mesh(g), marks: R.mesh(marks), city: R.mesh(city), glows, hasCity: !!c || !!env.melb, heroes: heroes ? R.mesh(heroes) : null, lit: litM };
   }

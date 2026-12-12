@@ -88,6 +88,10 @@ vec3 skyCol(vec3 d){
   return c;
 }
 vec3 aces(vec3 x){ return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14),0.0,1.0); }
+float fpulse(float x, float w, float a, float b){ // fraction of [x-w/2, x+w/2] whose fract lies in [a,b]
+  float l = x - w*0.5, r = x + w*0.5;
+  float Fl = floor(l)*(b-a) + clamp(fract(l), a, b) - a, Fr = floor(r)*(b-a) + clamp(fract(r), a, b) - a;
+  return clamp((Fr - Fl)/w, 0.0, 1.0); }
 float hash(vec3 p){ p = fract(p*0.3183099+0.1); p *= 17.0; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
 float noise(vec3 x){ vec3 i=floor(x), f=fract(x); f=f*f*(3.0-2.0*f);
   return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),
@@ -141,12 +145,38 @@ void main(){
     else { alb = mix(uRock0, uRock1, n)*(0.8+0.25*smoothstep(0.4,0.6,fract(wp.y*0.3+n))); rough=0.9; }
     alb = mix(alb, vC, pm);
   } else if(uPat==4){ alb *= 0.9+0.15*noise(wp*4.0); }
-  else if(uPat==6){ // buildings with windows
-    vec2 g = vec2(wp.x+wp.z, wp.y); vec2 f = fract(g*vec2(0.55,0.45)); float win = step(0.25,f.x)*step(f.x,0.75)*step(0.3,f.y)*step(f.y,0.75);
-    float lit = step(0.55, hash(floor(vec3(g*vec2(0.55,0.45), 3.0))));
-    alb = mix(alb, vec3(0.08,0.1,0.13), win*0.85);
-    emis += win*lit*vec3(1.0,0.8,0.45)*uNight*1.6;
-    rough = mix(rough, 0.15, win);
+  else if(uPat==6){ // buildings: per-tower tint in vC, anti-aliased windows that settle into steady floor bands with distance
+    alb = vC; float seed = hash(vC*113.0+0.37); float lum = dot(vC, vec3(0.3,0.59,0.11));
+    float side = abs(N.x) > 0.5 ? 0.8 : 1.0; // the two facade directions read as different planes
+    if (N.y > 0.5) { alb *= 0.55; rough = 0.9; emis += vC*0.05*uNight; }
+    else {
+      bool glassy = lum < 0.3; // dark glass = curtain wall (wide panes); light stone/concrete = punched windows
+      vec2 pitch = vec2(glassy ? 1.0/(1.6+seed*0.6) : 1.0/(2.2+seed*0.8), 1.0/3.2);
+      vec2 c = vUv*pitch + vec2(seed*31.0, 0.0);
+      vec2 fw = clamp(fwidth(c), vec2(1e-4), vec2(64.0));
+      vec2 lodv = smoothstep(vec2(0.08), vec2(0.25), fw);                  // per axis: are bays / floors still bigger than a pixel?
+      float lod = max(lodv.x, lodv.y);
+      float x0 = glassy ? 0.06 : 0.2, x1 = glassy ? 0.94 : 0.8, y0 = glassy ? 0.12 : 0.24, y1 = glassy ? 0.9 : 0.84;
+      // exact box-filtered window grid: crisp up close, settles to its average far away, never shimmers
+      float win = fpulse(c.x, fw.x, x0, x1) * fpulse(c.y, fw.y, y0, y1);
+      vec2 ci = floor(c);
+      // which windows are lit: single windows up close (in blocks of 2 floors x 5 bays, offices lit together),
+      // whole floors when the bays get too small, smooth patches when the floors do too
+      float band = hash(vec3(floor(ci/vec2(5.0, 2.0)), seed*41.0 + 7.0));
+      float densN = band*band*band*0.9 + 0.03;
+      float row = hash(vec3(floor(ci.x/12.0), ci.y, seed*23.0)); float densR = row*row*row*0.8 + 0.03;
+      float nz = noise(vec3(vUv.x*0.035, vUv.y*0.06, seed*19.0)); float densF = 0.06 + 0.3*nz*nz;
+      float k = 0.5 + 0.7*seed;
+      float litCell = step(1.0 - clamp(densN*k, 0.0, 0.85), hash(vec3(ci, seed*13.0)));
+      float lit = mix(mix(litCell, densR*k, lodv.x), densF*k, lodv.y);
+      vec3 wc = mix(vec3(1.0,0.76,0.42), vec3(0.78,0.88,1.0), step(0.55, seed)); // warm or cool office light per tower
+      wc *= 0.8 + 0.4*mix(hash(vec3(ci.yx, seed)), 0.5, lod);
+      alb = mix(alb*side*mix(1.0, 0.55, uNight), vec3(0.04,0.05,0.08), win*0.85);
+      rough = mix(rough, 0.1, win); metal = mix(metal, 0.35, win*(1.0-uNight));
+      emis += win*lit*wc*uNight*1.2*(side < 0.9 ? 0.7 : 1.0);
+      float up = 1.0 - smoothstep(0.0, 70.0, wp.y);                      // street-light glow washing the lower floors
+      emis += vC*side*uNight*(0.012 + 0.05*up);
+    }
   }
   vec3 V = normalize(uCam - wp); vec3 L = normalize(uSunDir);
   float sh = shadowAt();
@@ -333,6 +363,17 @@ void main(){
     this.fbo = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo);
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.ftex, 0);
     gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, this.frb);
+    // 4x MSAA target (smooths building edges and cables); resolved into ftex before post. Falls back silently.
+    if (this.msFbo) { gl.deleteFramebuffer(this.msFbo); gl.deleteRenderbuffer(this.msC); gl.deleteRenderbuffer(this.msD); this.msFbo = null; }
+    try { const ns = Math.min(4, gl.getParameter(gl.MAX_SAMPLES) || 0);
+      if (ns >= 2 && !this.noMsaa) {
+        this.msC = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, this.msC); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, ns, gl.RGBA8, w, h);
+        this.msD = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, this.msD); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, ns, gl.DEPTH_COMPONENT24, w, h);
+        this.msFbo = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, this.msFbo);
+        gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, this.msC);
+        gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, this.msD);
+        if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) { gl.deleteFramebuffer(this.msFbo); this.msFbo = null; this.noMsaa = true; }
+      } } catch (e) { this.msFbo = null; this.noMsaa = true; }
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   };
 
@@ -350,7 +391,7 @@ void main(){
       for (const v of views) for (const it of v.items) { if (it.cast === false || it.hidden) continue; gl.uniformMatrix4fv(this.shadow.u.uModel, false, it.model); gl.bindVertexArray(it.mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, it.mesh.count); }
       gl.disable(gl.POLYGON_OFFSET_FILL);
     }
-    gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.msFbo || this.fbo);
     gl.viewport(0, 0, W, H); gl.disable(gl.SCISSOR_TEST); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.enable(gl.SCISSOR_TEST);
     for (const v of views) {
@@ -401,6 +442,8 @@ void main(){
       }
     }
     gl.disable(gl.SCISSOR_TEST);
+    if (this.msFbo) { gl.bindFramebuffer(gl.READ_FRAMEBUFFER, this.msFbo); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, this.fbo);
+      gl.blitFramebuffer(0, 0, W, H, 0, 0, W, H, gl.COLOR_BUFFER_BIT, gl.NEAREST); gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null); }
     // post
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.disable(gl.DEPTH_TEST);
     gl.useProgram(this.post.p); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.ftex);

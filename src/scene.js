@@ -101,16 +101,46 @@
 
   // ---------- Melbourne: CBD skyline from the West Gate / Yarra mouth, stylised ----------
   // Bearing a (same sense as the camera yaw): the camera looks along (-sin a, -cos a). Portrait views see a ≈ 0.57–0.99, landscape ≈ -0.3–0.9.
-  const at = (a, r) => [-Math.sin(a) * r * 2.1, -Math.cos(a) * r * 2.1]; // CBD sits ~5 km off, so push it well back
+  const CBD_K = 1.75; const at = (a, r) => [-Math.sin(a) * r * CBD_K, -Math.cos(a) * r * CBD_K]; // CBD sits well off, pushed back (but close enough to read as buildings)
   const near = (a, r) => [-Math.sin(a) * r, -Math.cos(a) * r];
-  function buildMelbCity(city, glows, rnd) {
-    for (let i = 0; i < 120; i++) { const a = 0.05 + rnd() * 1.15; const r = 470 + rnd() * 230; const [x, z] = at(a, r);
-      const core = Math.exp(-Math.pow((a - 0.7) / 0.2, 2)); const h = 22 + (30 + 120 * core) * (0.35 + 0.65 * Math.pow(rnd(), 1.3)); const w = 10 + rnd() * 14;
-      city.box(x, h / 2 - 2, z, w, h, 10 + rnd() * 14, [1, 1, 1], true); if (h > 110 && rnd() < 0.6) glows.push([x, h + 1.5, z, 1, 0.12, 0.08, 4.5]); }
+  // Facade tints (albedo, also seeds each tower's window style in the shader): dark/blue/teal/bronze glass, steel, sandstone, white concrete.
+  const TINTS = [[0.12, 0.14, 0.17], [0.17, 0.23, 0.31], [0.15, 0.26, 0.29], [0.28, 0.23, 0.19], [0.4, 0.43, 0.48], [0.52, 0.46, 0.37], [0.6, 0.6, 0.58]];
+  const tintOf = (rnd, bias) => { const t = TINTS[Math.min(TINTS.length - 1, Math.floor(Math.pow(rnd(), bias || 1) * TINTS.length))]; const j = 0.9 + rnd() * 0.2; return t.map(c => c * j); };
+  // One tower on a lot: podium, shaft, optional setback, rooftop plant, mast and a lit crown. Boxes only stack (never side by side),
+  // so no two faces ever sit in the same plane: no z-fighting shimmer at distance.
+  function addTower(city, litG, glows, rnd, x, z, w, d, h, tint) {
+    tint = tint || tintOf(rnd);
+    let sw = w, sd = d, y0 = -2;
+    if (h > 45 && w > 15 && d > 15 && rnd() < 0.75) { const ph = 7 + rnd() * 9; const pt = tintOf(rnd, 0.7);
+      city.box(x, y0 + ph / 2, z, w, ph, d, pt); y0 += ph - 0.6; sw = w * (0.68 + rnd() * 0.22); sd = d * (0.68 + rnd() * 0.22); }
+    const top = h; let cut = top;
+    if (h > 85 && rnd() < 0.5) cut = top * (0.62 + rnd() * 0.18);
+    city.box(x, (y0 + cut) / 2, z, sw, cut - y0, sd, tint);
+    let tw = sw, td = sd;
+    if (cut < top) { tw = sw * (0.62 + rnd() * 0.2); td = sd * (0.62 + rnd() * 0.2); city.box(x, (cut - 0.6 + top) / 2, z, tw, top - cut + 0.6, td, tint); }
+    if (h > 30) city.box(x + (rnd() - 0.5) * tw * 0.3, top + 1.6, z + (rnd() - 0.5) * td * 0.3, tw * (0.3 + rnd() * 0.25), 3.6, td * (0.3 + rnd() * 0.25), [0.2, 0.21, 0.23]);
+    if (h > 120 && rnd() < 0.35) { city.box(x, top + 12, z, 1.1, 22, 1.1, [0.55, 0.56, 0.6]); glows.push([x, top + 23.5, z, 1, 0.12, 0.08, 4.5]); }
+    else if (h > 105) glows.push([x + tw * 0.45, top + 0.6, z + td * 0.45, 1, 0.12, 0.08, 3.5]);
+    if (h > 90 && rnd() < 0.4) { const k = ['crownW', 'crownB', 'crownG'][Math.floor(rnd() * 3)];
+      litG(k, { crownW: [0.85, 0.92, 1.0], crownB: [0.35, 0.55, 1.0], crownG: [1.0, 0.75, 0.35] }[k]).box(x, top - 1.4, z, tw + 0.3, 1.4, td + 0.3, [1, 1, 1], 1); }
   }
-  function buildMelbourne(marks, glows, litG, rnd) {
-    const H6 = new Geo(); const glass = (c) => c; const red = [1, 0.12, 0.08];
-    const tower = (a, r, w, d, h, col, taper) => { const [x, z] = at(a, r); H6.box(x, h / 2 - 2, z, w, h, d, col, 0, taper || 0); return [x, z]; };
+  // Melbourne CBD: a street grid of lots (Hoddle-grid style) in the arc the camera sees, tallest at the core,
+  // stepping down to low-rise at the fringes. Lots that would touch a landmark are left clear.
+  function buildMelbCity(city, glows, litG, rnd, taken) {
+    const P = 30, A0 = 0.05, A1 = 1.2, R0 = 470, R1 = 720;
+    for (let gx = -1600; gx <= 300; gx += P) for (let gz = -1600; gz <= -200; gz += P) {
+      const R = Math.hypot(gx, gz) / CBD_K, a = Math.atan2(-gx, -gz); if (a < A0 || a > A1 || R < R0 || R > R1) continue;
+      const core = Math.exp(-Math.pow((a - 0.7) / 0.22, 2)) * Math.exp(-Math.pow((R - 570) / 120, 2));
+      if (rnd() > 0.18 + 0.55 * core) continue;
+      const w = 12 + rnd() * 12, d = 12 + rnd() * 12; const x = gx + (rnd() - 0.5) * (P - 4 - w), z = gz + (rnd() - 0.5) * (P - 4 - d);
+      if (taken.some(([tx, tz, tr]) => Math.abs(tx - x) < tr + w / 2 + 3 && Math.abs(tz - z) < tr + d / 2 + 3)) continue;
+      const h = 10 + (14 + 165 * core) * (0.22 + 0.78 * Math.pow(rnd(), 1.6));
+      addTower(city, litG, glows, rnd, x, z, w, d, h);
+    }
+  }
+  function buildMelbourne(marks, glows, litG, rnd, taken) {
+    const H6 = new Geo();
+    const tower = (a, r, w, d, h, col, taper) => { const [x, z] = at(a, r); H6.box(x, h / 2 - 2, z, w, h, d, col, 0, taper || 0); taken.push([x, z, Math.max(w, d) / 2]); return [x, z]; };
     // Australia 108 (tallest): slim tower with the gold "starburst" band
     let [x, z] = tower(0.69, 520, 20, 16, 250, [0.55, 0.6, 0.68], 2.5);
     litG('gold', [1.0, 0.72, 0.25]).box(x, 250 * 0.7, z, 22, 7, 18, [1, 1, 1], 1); glows.push([x, 250, z, 1, 0.12, 0.08, 6]);
@@ -123,7 +153,7 @@
     [x, z] = tower(0.56, 590, 18, 18, 195, [0.62, 0.6, 0.56]); marks.box(x, 195 + 18, z, 1.4, 36, 1.4, [0.7, 0.7, 0.72], 0); glows.push([x, 231, z, 1, 0.12, 0.08, 6]);
     tower(0.52, 610, 20, 20, 190, [0.5, 0.52, 0.56]); tower(0.66, 610, 26, 16, 150, [0.36, 0.42, 0.5]);
     // Arts Centre spire: lit lattice cone on a low base
-    [x, z] = at(0.85, 420); const sp = litG('spire', [0.55, 0.7, 1.0]); H6.box(x, 8, z, 40, 20, 30, [0.4, 0.38, 0.36], 0);
+    [x, z] = at(0.85, 420); taken.push([x, z, 24]); const sp = litG('spire', [0.55, 0.7, 1.0]); H6.box(x, 8, z, 40, 20, 30, [0.4, 0.38, 0.36], 0);
     const N = 8, base = 14, top = 150;
     for (let i = 0; i < N; i++) { const a0 = i / N * Math.PI * 2, a1 = (i + 1) / N * Math.PI * 2;
       sp.beam([x + Math.cos(a0) * base, 16, z + Math.sin(a0) * base], [x, top, z], 1.4, [1, 1, 1], 1);
@@ -131,11 +161,11 @@
         sp.beam([x + Math.cos(a0) * rr, y, z + Math.sin(a0) * rr], [x + Math.cos(a1) * rr, y, z + Math.sin(a1) * rr], 1.0, [1, 1, 1], 1); } }
     glows.push([x, top + 2, z, 1, 1, 1, 9]); glows.push([x, 70, z, 0.5, 0.6, 1, 26]);
     // Flinders Street Station: long yellow facade, green dome, clock tower; outlined in warm light
-    [x, z] = at(0.73, 395); marks.box(x, 9, z, 90, 18, 16, [0.85, 0.62, 0.22], 0); marks.cyl(x - 10, 26, z, 9, 7, 14, 12, [0.25, 0.45, 0.3], 0);
+    [x, z] = at(0.73, 395); taken.push([x, z, 46]); marks.box(x, 9, z, 90, 18, 16, [0.85, 0.62, 0.22], 0); marks.cyl(x - 10, 26, z, 9, 7, 14, 12, [0.25, 0.45, 0.3], 0);
     marks.box(x + 36, 22, z, 8, 44, 8, [0.85, 0.62, 0.22], 0); litG('warm', [1.0, 0.75, 0.35]).box(x, 18.3, z + 8.1, 90, 1.2, 0.4, [1, 1, 1], 1);
     glows.push([x - 10, 34, z, 1, 0.8, 0.45, 12]); glows.push([x + 36, 40, z + 4.5, 1, 0.95, 0.8, 5]);
     // MCG: bowl with six light towers
-    const [cx, cz] = at(0.95, 540);
+    const [cx, cz] = at(0.95, 540); taken.push([cx, cz, 72]);
     for (let i = 0; i < 30; i++) { const a = i / 30 * Math.PI * 2; marks.box(cx + Math.cos(a) * 52, 10, cz + Math.sin(a) * 42, 14, 20 + (i % 2) * 2, 14, [0.8, 0.8, 0.84], true); }
     for (let i = 0; i < 6; i++) { const a = (i + 0.5) / 6 * Math.PI * 2; const lx = cx + Math.cos(a) * 66, lz = cz + Math.sin(a) * 54;
       marks.cyl(lx, 34, lz, 1.6, 1.0, 68, 6, [0.6, 0.6, 0.62], 0); litG('flood', [1, 0.97, 0.88]).box(lx, 69, lz, 12, 5, 2.5, [1, 1, 1], 1); glows.push([lx, 69, lz, 1, 0.97, 0.88, 26]); }
@@ -179,12 +209,20 @@
       if (m === 'mountain') { g.cyl(-120, 90, -620, 420, 40, 200, 11, hex('#2f3f2c'), true); g.cyl(-120, 200, -620, 60, 8, 30, 11, [0.92, 0.94, 0.96], true); }
     }
     const lit = {}; const litG = (k, col) => (lit[k] = lit[k] || { g: new Geo(), col }).g; let heroes = null;
-    if (env.melb) heroes = buildMelbourne(marks, glows, litG, rnd);
+    const taken = [];
+    if (env.melb) heroes = buildMelbourne(marks, glows, litG, rnd, taken);
     const city = new Geo(); const c = env.city;
-    if (c) for (let i = 0; i < c.n; i++) { const t = i / c.n; const x = lerp(c.x0, c.x1, t) + rnd() * 6, z = c.z - rnd() * 90; const w = c.thin ? 7 + rnd() * 6 : 8 + rnd() * 12;
-      const h = c.hmin + Math.pow(rnd(), 1.8) * (c.hmax - c.hmin); city.box(x, h / 2 - 2, z, w, h, c.thin ? 7 + rnd() * 6 : 8 + rnd() * 12, [1, 1, 1], true);
-      if (h > 90 && rnd() < 0.5) glows.push([x, h + 1, z, 1, 0.15, 0.1, 4]); }
-    if (env.melb) buildMelbCity(city, glows, rnd);
+    if (c) { // other cities: rows of lots behind the waterfront, tallest in the middle of the row
+      const rows = 3, P = c.thin ? 16 : 22, perRow = Math.max(4, Math.round((c.x1 - c.x0) / P));
+      for (let r = 0; r < rows; r++) for (let i = 0; i < perRow; i++) {
+        if (rnd() > Math.min(0.95, c.n / (perRow * rows) * 1.6)) continue;
+        const t = (i + 0.5) / perRow, mid = Math.exp(-Math.pow((t - 0.5) / 0.3, 2));
+        const w = c.thin ? 8 + rnd() * 5 : 10 + rnd() * (P - 13), d = c.thin ? 8 + rnd() * 5 : 10 + rnd() * 10;
+        const x = c.x0 + (i + 0.5) * P + (rnd() - 0.5) * (P - 2 - w), z = c.z - r * 30 - rnd() * 6;
+        const h = c.hmin + (c.hmax - c.hmin) * Math.pow(rnd(), 1.5) * (0.45 + 0.55 * mid) * (r === 0 ? 0.75 : 1);
+        addTower(city, litG, glows, rnd, x, z, w, d, h);
+      } }
+    if (env.melb) buildMelbCity(city, glows, litG, rnd, taken);
     const litM = Object.values(lit).map(o => ({ mesh: R.mesh(o.g), col: o.col }));
     return { hills: R.mesh(g), marks: R.mesh(marks), city: R.mesh(city), glows, hasCity: !!c || !!env.melb, heroes: heroes ? R.mesh(heroes) : null, lit: litM };
   }

@@ -12,14 +12,20 @@
   }
   // Spelling variants of the same name (not nicknames like Tom/Thomas: those are different names).
   const GROUPS = [
-    'jarrod jarryd jared jarred jarrad jarod jarrold', 'zac zach zack zak zak', 'nic nick nik', 'matt mat', 'matthew mathew mattew',
-    'steven stephen stevan', 'sean shaun shawn shaune', 'lachie lachy lochie lachey lochy', 'brodie brody brodi', 'kieren kieran kieron kyran',
-    'geoff jeff', 'jon john', 'phillip philip phil', 'jye jy', 'tye ty', 'eddie eddy eddi', 'bobby bobbie', 'robbie robby', 'tommy tommie',
-    'callum calum kallum', 'mitchell mitchel', 'isaac issac isac', 'jayden jaden jaiden jaydon jadon', 'brayden braden braydon braiden', 'kade cade',
-    'kane cain kaine', 'marc mark', 'hayden haydn haydon', 'ollie olly', 'zane zayne', 'corey cory kory', 'darcy darcey', 'rhys reece reese rees',
-    'aiden aidan aydan', 'connor conor', 'dayne dane', 'jordan jordon', 'shane shayne', 'troy troye', 'sam sammy', 'tom tommy', 'les leslie',
-    'alastair alistair allister alister', 'jeremy jeremey', 'jaxon jackson jaxson', 'brendan brendon', 'damian damien', 'adrian adrien',
-    'rohan rowan', 'allan alan allen', 'neville nevill', 'lyall lyle', 'karl carl', 'kristian christian', 'travis travers'
+    'jarrod jarryd jared jarred jarrad jarod jarrold jaryd jarad jarrad', 'zac zach zack zak', 'nic nick nik', 'matt mat', 'matthew mathew mattew matthieu matthiue',
+    'steven stephen stevan stefan stephan', 'sean shaun shawn shaune', 'lachie lachy lochie lachey lochy', 'brodie brody brodi', 'kieren kieran kieron kyran keiran',
+    'geoff jeff', 'jon john', 'phillip philip phil', 'jye jy jhye', 'tye ty', 'eddie eddy eddi', 'bobby bobbie', 'robbie robby', 'tommy tommie',
+    'callum calum kallum', 'mitchell mitchel', 'isaac issac isac izak izaac iszac', 'jayden jaden jaiden jaydon jadon jaidyn', 'brayden braden braydon braiden braeden', 'kade cade',
+    'kane cain kaine kayne kain', 'marc mark', 'hayden haydn haydon haiden haydyn', 'ollie olly olli', 'zane zayne zaine', 'corey cory kory', 'darcy darcey', 'rhys reece reese rees rhyce',
+    'aiden aidan aydan ayden aidyn', 'connor conor', 'dayne dane', 'jordan jordon', 'shane shayne', 'troy troye', 'sam sammy', 'tom tommy', 'les leslie',
+    'alastair alistair allister alister', 'jeremy jeremey jeromey', 'jaxon jackson jaxson', 'brendan brendon', 'damian damien', 'adrian adrien',
+    'rohan rowan', 'allan alan allen', 'neville nevill', 'lyall lyle', 'karl carl', 'travis travers',
+    'glenn glen', 'daryl darryl darrel darel daryn', 'brett bret', 'will wil', 'thomas tomas', 'nicholas nicolas', 'jacob jakob', 'caleb kaleb calib',
+    'lachlan lochlan lauchlan', 'oscar oskar osca', 'lucas lukas', 'jimmy jimmie jimmi', 'tim timm', 'rob robb', 'brad bradd', 'adam addam', 'jed jedd',
+    'danny dannie', 'billy billie', 'toby tobie tobe', 'jason jayson', 'mike myke', 'jordie jordy', 'jamie jaymie jaime', 'neil neale', 'fraser frazer',
+    'riley ryley reilly', 'tyler tylar', 'ryan rhyan', 'damon damen', 'darren darrin darron', 'gerard gerrard', 'dermot dermott', 'finbar finnbar',
+    'koby coby kobe', 'casey kasey', 'brandon brandan', 'lindsay lindsey', 'isaiah isiah', 'dwayne duane dwaine', 'warwick warrick', 'bailey bayley',
+    'harvey harvie', 'quinton quenton quinten', 'jonathan jonathon johnathan', 'robert robbert', 'shae shay', 'mackenzie mckenzie'
   ];
   const GMAP = new Map(); GROUPS.forEach((g, i) => g.split(' ').forEach(n => { if (!GMAP.has(n)) GMAP.set(n, '#' + i); }));
   // loose phonetic-ish key: doubled letters, -ie/-y endings, ph/ck
@@ -46,7 +52,13 @@
     'richard:rick,ricky,rich,richie,dick|robert:rob,robbie,bob,bobby,bert|roderick:rod|rodney:rod|ronald:ron,ronnie|russell:russ|samuel:sam,sammy|' +
     'sebastian:seb|shannon:shan|simon:si|stanley:stan|stephen:steve,stevie,stevo|steven:steve,stevie,stevo|stewart:stu|stuart:stu|terence:terry|terrence:terry|' +
     'theodore:theo,ted|thomas:tom,tommy|timothy:tim,timmy|tobias:toby|travis:trav|trevor:trev|tyrone:ty|tyson:ty|vincent:vince|walter:wally,walt|' +
-    'wesley:wes|william:will,bill,billy,willie,liam,willy|xavier:xav|zachary:zac,zach,zak,zack|zachariah:zac,zach').split('|');
+    'wesley:wes|william:will,bill,billy,willie,liam,willy|xavier:xav|zachary:zac,zach,zak,zack|zachariah:zac,zach|' +
+    'ashley:ash|ashton:ash|victor:vic|sydney:syd,sid|sidney:sid,syd|mervyn:merv|clement:clem|vincent:vin|constantine:con|domenic:dom|domenico:dom|' +
+    'herbert:herbie|albert:alby|horace:horrie|percy:perce|percival:perce|ernest:ern|cecil:cec|maurice:maurie|vivian:viv|valentine:val|elijah:eli|' +
+    'finlay:finn|finnegan:finn|jonathan:jonty|alexander:alec|christopher:christy|george:geordie|jedidiah:jed|jedediah:jed|tyler:ty|tyrell:ty|' +
+    'mackenzie:mac,mack|caleb:cal|harvey:harv|dougal:doug|rupert:rupe|brenton:bren|declan:dec|dexter:dex|fergus:fergie,gus|gavin:gav|julian:jules|' +
+    'nigel:nige|quinton:quinn|raphael:raph|sullivan:sully|wilfred:wilf,fred|benedict:ben|jerome:jerry|stanislaus:stan|jacob:jakey|thomas:thommo|' +
+    'matthew:mattie|bradley:bradd|samuel:sammo|nathan:natho|daniel:danno|michael:micko|anthony:tone').split('|');
   const NMAP = new Map(); const addN = (a, b) => { if (a === b) return; if (!NMAP.has(a)) NMAP.set(a, new Set()); NMAP.get(a).add(b); };
   NICK.forEach(e => { const [f, ns] = e.split(':'); const list = ns.split(','); list.forEach(n => { addN(f, n); addN(n, f); });
     list.forEach(n => list.forEach(m => addN(n, m))); });
@@ -55,12 +67,10 @@
     const k = GMAP.get(f); if (k) for (const [n, kk] of GMAP) if (kk === k && n !== f) { out.add(n); for (const y of (NMAP.get(n) || [])) out.add(y); }
     out.delete(f); return Array.from(out); };
 
-  // Name equivalence for LINKING pillars (Jack Steven -> Steve Johnson, Stephen -> Stevie, Matt -> Matthew).
+  // Name equivalence for LINKING pillars (Jack Steven -> Steve Johnson, Jeremy Cameron -> Cam Rayner, Matt -> Matthew).
   // Formal <-> short form one hop each way, plus spelling variants. Short forms only link to each other when they are
-  // the same stem (steve/stevie/stevo), so Jack/Jake or Bill/Liam never join up. Names that are really separate names
-  // or common surnames (Jackson, Harrison, Liam...) are left out of linking; typing them is still matched leniently.
-  const LINK_SKIP = new Set(['jackson', 'jaxon', 'jax', 'jacko', 'harrison', 'haz', 'tyson', 'archer', 'lucas', 'cornelius', 'neil', 'con',
-    'liam', 'kit', 'topher', 'sandy', 'chuck', 'hank', 'jock', 'ike', 'izzy', 'xander', 'lex']);
+  // the same stem (steve/stevie/stevo), so Jack/Jake or Bill/Liam (two different short forms) never join up.
+  const LINK_SKIP = new Set(['cornelius', 'augustine', 'augustus']); // Neil/Con/Gus are names in their own right here
   const LMAP = new Map(); const addL = (a, b) => { if (a === b) return; if (!LMAP.has(a)) LMAP.set(a, new Set()); LMAP.get(a).add(b); if (!LMAP.has(b)) LMAP.set(b, new Set()); LMAP.get(b).add(a); };
   NICK.forEach(e => { const [f, ns] = e.split(':'); if (LINK_SKIP.has(f)) return; const list = ns.split(',').filter(n => !LINK_SKIP.has(n));
     list.forEach(n => addL(f, n)); list.forEach(n => list.forEach(m => { if (n !== m && n.slice(0, 3) === m.slice(0, 3)) addL(n, m); })); });
