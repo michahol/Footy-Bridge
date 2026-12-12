@@ -270,54 +270,34 @@ window.FB_HOF=[{"n":"Gary Ablett","c":"Hawthorn, Geelong","y":"1982-1996","g":"2
   const loose = s => s.replace(/ph/g, 'f').replace(/ck/g, 'k').replace(/(.)\1+/g, '$1').replace(/(ie|ey|ee|y)$/, 'i');
   const key = s => { const n = norm(s); return GMAP.get(n) || loose(n); };
 
-  // Nicknames / short forms (one hop each way): typing any of these for a player's listed first name is accepted
-  // (shown as "Matched 'Cam' → Cameron Bruce"). Formal:short,short...
-  const NICK = ('abraham:abe|adam:ads|adrian:ade|alan:al|albert:al,bert,bertie|alexander:alex,al,xander,lex,sandy|alex:al|alfred:alf,alfie,fred|alistair:ali,al|allan:al|allen:al|' +
-    'andrew:andy,drew,andie|angus:gus|anthony:tony,ant,anto|antony:tony,ant|archibald:archie,arch|archer:archie|arthur:art,artie|augustine:gus|augustus:gus|' +
-    'barry:baz|bartholomew:bart|benjamin:ben,benny,benji,benjy|bernard:bernie,bern|bradley:brad|brendan:bren|brendon:bren|bryan:bry|brian:bry|' +
-    'callum:cal|calvin:cal|cameron:cam,cammy|campbell:cam|charles:charlie,chas,chuck,chaz|christian:chris|christopher:chris,kit,topher|kristopher:kris,chris|' +
-    'clifford:cliff|clinton:clint|colin:col|cornelius:con,neil|cyril:cy|damian:damo|damien:damo|daniel:dan,danny,dano|darren:daz|david:dave,davey,davo,davy|' +
-    'dean:deano|dennis:den,denny|denis:den|desmond:des|dominic:dom|dominick:dom|donald:don,donny|douglas:doug,dougie|duncan:dunc|' +
-    'edward:ed,eddie,ted,teddy,ned|edwin:ed|edmund:ed,ned|elliot:eli|elliott:eli|ernest:ernie|ezekiel:zeke|francis:frank,fran,frankie|frederick:fred,freddie,freddy|' +
-    'gabriel:gabe|garry:gaz|gary:gaz|geoffrey:geoff,jeff|jeffrey:jeff,geoff|gerald:gerry,ged|gerard:gerry,ged|gilbert:gil|gordon:gordie,gordo|graham:gra|graeme:gra|' +
-    'gregory:greg|harold:harry,hal|harrison:harry,haz|henry:harry,hal,hank|herbert:herb,bert|howard:howie|hugh:hughie|hugo:hughie|isaac:ike,izzy|' +
-    'jacob:jake,jack|jackson:jack,jacko,jax|jaxon:jax|james:jim,jimmy,jamie,jimmie,jimbo|jarrod:jaz|jason:jase,jay|jayden:jay|jeremy:jez,jerry|jesse:jess|' +
-    'john:johnny,jack,jock|johnathan:jon,jono|jonathan:jon,jono,johnno|jonathon:jon,jono,johnno|jordan:jordy|joseph:joe,joey|joshua:josh|kenneth:ken,kenny|' +
-    'kevin:kev|kristian:kris|lachlan:lachie,lochie,lachy,lachey,lockie|laurence:laurie,larry,lawrie|lawrence:laurie,larry,lawrie|leonard:len,lenny,leo|' +
-    'leslie:les|lewis:lew|louis:lou|lucas:luke|luke:lukey|malcolm:mal|marcus:marc,mark|mark:marky|martin:marty|matthew:matt,matty|mathew:matt,matty|' +
-    'maurice:mo|maxwell:max|maximilian:max|michael:mick,mike,mickey,micky,mikey|mitchell:mitch|nathan:nath,nate|nathaniel:nat,nate|nicholas:nick,nic,nicky|' +
-    'norman:norm|oliver:ollie,olly|oscar:ossie|patrick:pat,paddy|percival:percy|peter:pete|phillip:phil|philip:phil|raymond:ray|reginald:reg|' +
-    'richard:rick,ricky,rich,richie,dick|robert:rob,robbie,bob,bobby,bert|roderick:rod|rodney:rod|ronald:ron,ronnie|russell:russ|samuel:sam,sammy|' +
-    'sebastian:seb|shannon:shan|simon:si|stanley:stan|stephen:steve,stevie,stevo|steven:steve,stevie,stevo|stewart:stu|stuart:stu|terence:terry|terrence:terry|' +
-    'theodore:theo,ted|thomas:tom,tommy|timothy:tim,timmy|tobias:toby|travis:trav|trevor:trev|tyrone:ty|tyson:ty|vincent:vince|walter:wally,walt|' +
-    'wesley:wes|william:will,bill,billy,willie,liam,willy|xavier:xav|zachary:zac,zach,zak,zack|zachariah:zac,zach|' +
-    'ashley:ash|ashton:ash|victor:vic|sydney:syd,sid|sidney:sid,syd|mervyn:merv|clement:clem|vincent:vin|constantine:con|domenic:dom|domenico:dom|' +
-    'herbert:herbie|albert:alby|horace:horrie|percy:perce|percival:perce|ernest:ern|cecil:cec|maurice:maurie|vivian:viv|valentine:val|elijah:eli|' +
-    'finlay:finn|finnegan:finn|jonathan:jonty|alexander:alec|christopher:christy|george:geordie|jedidiah:jed|jedediah:jed|tyler:ty|tyrell:ty|' +
-    'mackenzie:mac,mack|caleb:cal|harvey:harv|dougal:doug|rupert:rupe|brenton:bren|declan:dec|dexter:dex|fergus:fergie,gus|gavin:gav|julian:jules|' +
-    'nigel:nige|quinton:quinn|raphael:raph|sullivan:sully|wilfred:wilf,fred|benedict:ben|jerome:jerry|stanislaus:stan|jacob:jakey|thomas:thommo|' +
-    'matthew:mattie|bradley:bradd|samuel:sammo|nathan:natho|daniel:danno|michael:micko|anthony:tone').split('|');
-  const NMAP = new Map(); const addN = (a, b) => { if (a === b) return; if (!NMAP.has(a)) NMAP.set(a, new Set()); NMAP.get(a).add(b); };
-  NICK.forEach(e => { const [f, ns] = e.split(':'); const list = ns.split(','); list.forEach(n => { addN(f, n); addN(n, f); });
-    list.forEach(n => list.forEach(m => addN(n, m))); });
-  // spelling variants of a formal share each other's short forms (steven/stephen -> steve; mathew/matthew -> matt)
-  const nickAlts = f => { const out = new Set(NMAP.get(f) || []);
-    const k = GMAP.get(f); if (k) for (const [n, kk] of GMAP) if (kk === k && n !== f) { out.add(n); for (const y of (NMAP.get(n) || [])) out.add(y); }
-    out.delete(f); return Array.from(out); };
-
-  // Name equivalence for LINKING pillars (Jack Steven -> Steve Johnson, Jeremy Cameron -> Cam Rayner, Matt -> Matthew).
-  // Formal <-> short form one hop each way, plus spelling variants. Short forms only link to each other when they are
-  // the same stem (steve/stevie/stevo), so Jack/Jake or Bill/Liam (two different short forms) never join up.
-  const LINK_SKIP = new Set(['cornelius', 'augustine', 'augustus']); // Neil/Con/Gus are names in their own right here
-  const LMAP = new Map(); const addL = (a, b) => { if (a === b) return; if (!LMAP.has(a)) LMAP.set(a, new Set()); LMAP.get(a).add(b); if (!LMAP.has(b)) LMAP.set(b, new Set()); LMAP.get(b).add(a); };
-  NICK.forEach(e => { const [f, ns] = e.split(':'); if (LINK_SKIP.has(f)) return; const list = ns.split(',').filter(n => !LINK_SKIP.has(n));
-    list.forEach(n => addL(f, n)); list.forEach(n => list.forEach(m => { if (n !== m && n.slice(0, 3) === m.slice(0, 3)) addL(n, m); })); });
+  // Common short forms only (short:Formal|Formal2). A player listed by one of these counts as the formal name too, so
+  // "Jeremy Cameron ___" takes Cam Rayner (he's a Cameron) and "Jack Steven ___" takes Steve Johnson (a Stephen).
+  // Deliberately absent: names that are given names in their own right (Jack, Harry, Archie as Archer, Liam, Ty, Leo...).
+  const COMMON = ('abe:abraham|alex:alexander|andy:andrew|tony:anthony|archie:archibald|bart:bartholomew|ben:benjamin|benny:benjamin|benji:benjamin|' +
+    'bernie:bernard|brad:bradley|cam:cameron|cammy:cameron|charlie:charles|chas:charles|chris:christopher,christian|kris:kristopher,kristian|' +
+    'clint:clinton|col:colin|dan:daniel|danny:daniel|dave:david|davey:david|des:desmond|dom:dominic|don:donald|doug:douglas|ed:edward|eddie:edward|' +
+    'ted:edward|teddy:edward|ernie:ernest|ern:ernest|fred:frederick|freddie:frederick|freddy:frederick|gabe:gabriel|geoff:geoffrey|jeff:jeffrey|' +
+    'greg:gregory|gus:angus|herb:herbert|herbie:herbert|jake:jacob|jim:james|jimmy:james|jamie:james|joe:joseph|joey:joseph|johnny:john|jonny:jonathan|' +
+    'jon:jonathan|jono:jonathan|jonty:jonathan|josh:joshua|ken:kenneth|kenny:kenneth|kev:kevin|lachie:lachlan|lochie:lachlan|lachy:lachlan|' +
+    'len:leonard|lenny:leonard|les:leslie|lou:louis|mal:malcolm|marty:martin|matt:matthew|matty:matthew|max:maxwell|mick:michael|mike:michael|' +
+    'mickey:michael|micky:michael|mitch:mitchell|nat:nathaniel|nate:nathan|nick:nicholas|nic:nicholas|nicky:nicholas|norm:norman|ollie:oliver|' +
+    'pat:patrick|paddy:patrick|pete:peter|phil:phillip|ray:raymond|reg:reginald|rick:richard|ricky:richard|rich:richard|richie:richard|' +
+    'rob:robert|robbie:robert|bob:robert|bobby:robert|rod:rodney,roderick|ron:ronald|ronnie:ronald|russ:russell|sam:samuel|sammy:samuel|' +
+    'seb:sebastian|stan:stanley|steve:steven|stevie:steven|stu:stuart,stewart|terry:terence|tim:timothy|timmy:timothy|toby:tobias|' +
+    'tom:thomas|tommy:thomas|trav:travis|trev:trevor|vince:vincent|wally:walter|wes:wesley|will:william|bill:william|billy:william|willie:william|' +
+    'xav:xavier|zac:zachary|alf:alfred|alfie:alfred|alby:albert|ash:ashley|vic:victor|syd:sydney|merv:mervyn|clem:clement|perce:percival|' +
+    'horrie:horace|maurie:maurice|gerry:gerard,gerald|theo:theodore|nige:nigel|gav:gavin|dec:declan|fergie:fergus|wilf:wilfred').split('|');
+  // A particular player known by a short form that isn't common (listed name -> real first name), as 'Surname:Listed:Real'.
+  const KNOWN_AS = [];
+  const S2F = new Map(), F2S = new Map();
+  COMMON.forEach(e => { const [sh, fs] = e.split(':'); fs.split(',').forEach(f => { if (!S2F.has(sh)) S2F.set(sh, []); S2F.get(sh).push(f);
+    if (!F2S.has(f)) F2S.set(f, []); F2S.get(f).push(sh); }); });
   const variants = n => { const k = GMAP.get(n); const out = [n]; if (k) for (const [m, kk] of GMAP) if (kk === k && m !== n) out.push(m); return out; };
-  const linkCache = new Map();
-  const linkKeys = tok => { const n = norm(tok); if (linkCache.has(n)) return linkCache.get(n);
-    const S = new Set(variants(n)); for (const v of [...S]) for (const x of (LMAP.get(v) || [])) S.add(x);
-    for (const v of [...S]) for (const x of variants(v)) S.add(x);
-    const keys = [...new Set([...S].map(key))]; linkCache.set(n, keys); return keys; };
+  // formal first names a listed first name stands for (Cam -> Cameron; Steve -> Steven, Stephen...)
+  const formalsOf = (n, surname) => { const out = new Set(); variants(n).forEach(v => (S2F.get(v) || []).forEach(f => variants(f).forEach(x => out.add(x))));
+    KNOWN_AS.forEach(e => { const [l, f, r] = e.split(':'); if (norm(l) === surname && norm(f) === n) out.add(norm(r)); }); out.delete(n); return [...out]; };
+  // names a typed first name may use for this player: his formal name if he's listed by a short form, or a common short form if listed formally
+  const typeAlts = (n, surname) => { const out = new Set(formalsOf(n, surname)); variants(n).forEach(v => (F2S.get(v) || []).forEach(sh => out.add(sh))); out.delete(n); return [...out]; };
 
   function dl(a, b, max) { // Damerau-Levenshtein (OSA) with early exit
     const la = a.length, lb = b.length; if (Math.abs(la - lb) > max) return max + 1;
@@ -339,7 +319,7 @@ window.FB_HOF=[{"n":"Gary Ablett","c":"Hawthorn, Geelong","y":"1982-1996","g":"2
     const P = []; const HOF = hofArr || [];
     dbStr.split('|').forEach(row => { const i = row.indexOf(':'); const l = row.slice(0, i);
       row.slice(i + 1).split(',').forEach(tok => { if (!tok) return; const a = tok.split('~'); const f = a[0]; const flag = a[3] || '';
-        P.push({ f, l: pretty(l), nf: norm(f), nl: norm(l), kf: key(f), kl: key(l), alt: nickAlts(norm(f)), fam: flag.includes('*'),
+        P.push({ f, l: pretty(l), nf: norm(f), nl: norm(l), kf: key(f), kl: key(l), alt: typeAlts(norm(f), norm(l)), fk: formalsOf(norm(f), norm(l)).map(key), fam: flag.includes('*'),
           u: flag.includes('u'), hof: flag.includes('L') ? 2 : flag.includes('H') ? 1 : 0, y0: +a[1] || 0, y1: +a[2] || 0, card: a[4] != null ? +a[4] : -1, n: +a[5] || 1 }); }); });
     const byKey = new Map(); P.forEach((p, i) => byKey.set(p.nf + '|' + p.nl, i));
     (famStr || '').split('|').forEach(n => { const sp = n.indexOf(' '); if (sp < 0) return; const k = norm(n.slice(0, sp)) + '|' + norm(n.slice(sp + 1)); if (byKey.has(k)) P[byKey.get(k)].fam = true; });
@@ -348,11 +328,12 @@ window.FB_HOF=[{"n":"Gary Ablett","c":"Hawthorn, Geelong","y":"1982-1996","g":"2
     P.forEach((p, i) => { push(byFirst, p.nf, i); push(byLast, p.nl, i); push(byFK, p.kf, i); push(byLK, p.kl, i); });
 
     // Players who can follow a token as its first name (R) or precede it as its surname (L), allowing spelling variants.
-    // Nickname-aware both ways: the surname Steven is followed by Steve/Stevie/Stephen..., the first name Steve is led by the surname Steven.
-    const union = (m, tok) => { const ks = linkKeys(tok); if (ks.length === 1) return m.get(ks[0]) || [];
-      const out = new Set(); ks.forEach(k => (m.get(k) || []).forEach(j => out.add(j))); return [...out]; };
-    const followers = tok => union(byFK, tok);
-    const leaders = tok => union(byLK, tok);
+    // Linking: a pillar surname is followed by players whose first name is that name (any spelling) or who are listed by a
+    // common short form of it (Cameron -> Cam Rayner). Never the other way: a surname must match a first name as written,
+    // so Cam Rayner is not led by Jeremy Cameron, and Archer never leads to Archie.
+    const byFormal = new Map(); P.forEach((p, i) => [...new Set(p.fk)].forEach(k => { if (k !== p.kf) push(byFormal, k, i); }));
+    const followers = tok => { const k = key(tok); const a = byFK.get(k) || [], b = byFormal.get(k) || []; return b.length ? a.concat(b) : a; };
+    const leaders = tok => byLK.get(key(tok)) || [];
     // When a link only works through a nickname/short form, return [pillar name, answer's name] (e.g. ['Steven', 'Steve']).
     const viaNick = (z, j) => { const g = P[z.g], p = P[j]; const a = z.type === 'R' ? g.l : g.f, b = z.type === 'R' ? p.f : p.l;
       return key(a) === key(b) ? null : [a, b]; };
@@ -434,7 +415,7 @@ window.FB_HOF=[{"n":"Gary Ablett","c":"Hawthorn, Geelong","y":"1982-1996","g":"2
       return out; }
 
     return { P, HOF, card, puzzles, tiers, pick, check, extend, extendOptions, canExtend, rarity, RARITY, search, norm, key, followers, leaders,
-      byFirst, byLast, nickAlts, linkKeys, viaNick, count: P.length, famousCount: P.filter(p => p.fam).length, name: i => P[i].f + ' ' + P[i].l, rng: mulberry32, hashStr };
+      byFirst, byLast, formalsOf, typeAlts, viaNick, count: P.length, famousCount: P.filter(p => p.fam).length, name: i => P[i].f + ' ' + P[i].l, rng: mulberry32, hashStr };
   }
   root.FBEngine = Engine;
   if (typeof module !== 'undefined') module.exports = Engine;
