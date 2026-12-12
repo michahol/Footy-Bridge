@@ -1,9 +1,9 @@
 {
- "rows": 7325,
+ "rows": 7335,
  "dropped_pre70_rows": 0,
- "players_1970plus": 6984,
+ "players_1970plus": 6992,
  "pre70_legends_added": 98,
- "total": 7082,
+ "total": 7090,
  "hof_cards": 232,
  "hof_placed": 234,
  "hof_not_in_afltables": [
@@ -15,6 +15,6 @@
  "legends": 34,
  "hof": 205,
  "famous": 900,
- "surnames": 3719,
- "bytes": 187252
+ "surnames": 3724,
+ "bytes": 187472
 }

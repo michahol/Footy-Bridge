@@ -65,6 +65,15 @@
       this.vert(map(0,0,-h/2), nmap(0,0,-1), [0,0], col, paint); this.vert(map(c1*r0,s1*r0,-h/2), nmap(0,0,-1), [0,0], col, paint); this.vert(map(c0*r0,s0*r0,-h/2), nmap(0,0,-1), [0,0], col, paint);
     }
     return this; };
+  // square-section beam between two points (cables, lattice members)
+  Geo.prototype.beam = function (a, b, w, col, paint) {
+    paint = paint === true ? 1 : (paint || 0); const d = [b[0]-a[0], b[1]-a[1], b[2]-a[2]]; const L = Math.hypot(d[0], d[1], d[2]) || 1; const t = [d[0]/L, d[1]/L, d[2]/L];
+    const up = Math.abs(t[1]) > 0.9 ? [1,0,0] : [0,1,0]; let u = [t[1]*up[2]-t[2]*up[1], t[2]*up[0]-t[0]*up[2], t[0]*up[1]-t[1]*up[0]]; u = norm3(u);
+    const v = [t[1]*u[2]-t[2]*u[1], t[2]*u[0]-t[0]*u[2], t[0]*u[1]-t[1]*u[0]]; const h = w/2;
+    const P = (p, su, sv) => [p[0]+u[0]*su*h+v[0]*sv*h, p[1]+u[1]*su*h+v[1]*sv*h, p[2]+u[2]*su*h+v[2]*sv*h];
+    const sides = [[1,1,1,-1,u],[1,-1,-1,-1,v.map(x=>-x)],[-1,-1,-1,1,u.map(x=>-x)],[-1,1,1,1,v]];
+    for (const [a1,b1,a2,b2,n] of sides) this.quad(P(a,a1,b1), P(a,a2,b2), P(b,a2,b2), P(b,a1,b1), n, [[0,0],[1,0],[1,1],[0,1]], col, paint);
+    return this; };
   function norm3(v) { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0]/l, v[1]/l, v[2]/l]; }
 
   // ---------- shaders ----------

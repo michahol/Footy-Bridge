@@ -15,9 +15,11 @@
     night: { name: 'Friday Night Lights', skyTop: '#030714', skyHor: '#1b2a4a', ground: '#0a0d14', sunDir: [-0.3, 0.55, -0.5], sunCol: [0.35, 0.45, 0.75], sunGlow: 0.3, fog: '#101a2e', fogDen: 0.0014, deep: '#020814', shallow: '#0b2238', cloud: 0.6, night: 1 },
     storm: { name: 'Wet Weather', skyTop: '#3b4450', skyHor: '#8b96a1', ground: '#2c3328', sunDir: [0.2, 0.7, 0.3], sunCol: [1.2, 1.25, 1.35], sunGlow: 0.2, fog: '#8d98a3', fogDen: 0.0022, deep: '#18262d', shallow: '#3a4f55', cloud: 0.3, night: 0.25 },
     neon: { name: 'Synthwave', skyTop: '#12002e', skyHor: '#ff2bd6', ground: '#120024', sunDir: [0.0, 0.16, -1.0], sunCol: [3.2, 1.0, 2.6], sunGlow: 2.6, fog: '#4a0f6b', fogDen: 0.0013, deep: '#0d0124', shallow: '#3c0a6a', cloud: 0.62, night: 0.85 },
+    melb: { name: 'Melbourne Nights', skyTop: '#03061a', skyHor: '#2c2a58', ground: '#0a0d16', sunDir: [-0.35, 0.6, -0.45], sunCol: [0.42, 0.5, 0.82], sunGlow: 0.25, fog: '#161b38', fogDen: 0.0005, deep: '#020716', shallow: '#0c2440', cloud: 0.64, night: 1 },
     gf: { name: 'Grand Final Twilight', skyTop: '#1b2c6b', skyHor: '#f6b36b', ground: '#241f2a', sunDir: [-0.8, 0.08, -0.4], sunCol: [3.4, 2.1, 1.2], sunGlow: 2, fog: '#c58a74', fogDen: 0.0011, deep: '#14183a', shallow: '#46406a', cloud: 0.55, night: 0.55 }
   };
   const SKINS = {
+    westgate: { name: 'West Gate', pillar: '#9aa4ae', deckSide: '#6c7985', rail: '#d3dbe3', lamp: '#3a4652', metal: 0.45, stays: true, lampCol: [0.82, 0.9, 1.0] },
     concrete: { name: 'Concrete Classic', pillar: '#b9b3a8', deckSide: '#a7a29a', rail: '#d8dde3', lamp: '#55606b', metal: 0.2 },
     steel: { name: 'Blue Steel', pillar: '#6d7d8f', deckSide: '#4d5d70', rail: '#9fb3c8', lamp: '#334455', metal: 0.7 },
     sandstone: { name: 'Sandstone', pillar: '#c9a47a', deckSide: '#b08a62', rail: '#4a3626', lamp: '#2b2b2b', metal: 0.05 },
@@ -29,8 +31,8 @@
 
   // Cities / environments. theme = the sky used when the player's sky is set to "By city".
   const ENVS = {
-    melbourne: { name: 'Melbourne', sub: 'Yarra River', theme: 'day', grass: ['#2c5a1c', '#4b7a2a'], rock: ['#4a4038', '#7a6c5c'], water: ['#163d48', '#41706a'], trees: 'mix',
-      hills: '#3a5530', city: { n: 46, hmin: 30, hmax: 150, x0: -260, x1: 280, z: -320 }, marks: ['stadium', 'wheel'], cars: { tractor: 4 } },
+    melbourne: { name: 'Melbourne', sub: 'Yarra River · West Gate', theme: 'melb', grass: ['#2c5a1c', '#4b7a2a'], rock: ['#4a4038', '#7a6c5c'], water: ['#163d48', '#41706a'], trees: 'mix',
+      hills: '#1f2c22', city: null, melb: true, marks: [], cars: { tractor: 4 } },
     sydney: { name: 'Sydney', sub: 'The Harbour', theme: 'day', grass: ['#2f5e22', '#58862f'], rock: ['#8a6a43', '#c4a06a'], water: ['#063a63', '#1f86b5'], trees: 'gum',
       hills: '#3d5c33', city: { n: 54, hmin: 35, hmax: 170, x0: -160, x1: 320, z: -340 }, marks: ['arch'], cars: { tractor: 2 } },
     brisbane: { name: 'Brisbane', sub: 'River City', theme: 'sunset', grass: ['#3b6b22', '#6a8f2e'], rock: ['#6b4a30', '#9a7350'], water: ['#3a3d22', '#6b6a3a'], trees: 'palm',
@@ -96,11 +98,66 @@
       return { bank: R.mesh(g), road: R.mesh(r), rail: R.mesh(rr) }; };
     return { L: bank(1), R: bank(-1) };
   }
+
+  // ---------- Melbourne: CBD skyline from the West Gate / Yarra mouth, stylised ----------
+  // Bearing a (same sense as the camera yaw): the camera looks along (-sin a, -cos a). Portrait views see a ≈ 0.57–0.99, landscape ≈ -0.3–0.9.
+  const at = (a, r) => [-Math.sin(a) * r * 2.1, -Math.cos(a) * r * 2.1]; // CBD sits ~5 km off, so push it well back
+  const near = (a, r) => [-Math.sin(a) * r, -Math.cos(a) * r];
+  function buildMelbCity(city, glows, rnd) {
+    for (let i = 0; i < 120; i++) { const a = 0.05 + rnd() * 1.15; const r = 470 + rnd() * 230; const [x, z] = at(a, r);
+      const core = Math.exp(-Math.pow((a - 0.7) / 0.2, 2)); const h = 22 + (30 + 120 * core) * (0.35 + 0.65 * Math.pow(rnd(), 1.3)); const w = 10 + rnd() * 14;
+      city.box(x, h / 2 - 2, z, w, h, 10 + rnd() * 14, [1, 1, 1], true); if (h > 110 && rnd() < 0.6) glows.push([x, h + 1.5, z, 1, 0.12, 0.08, 4.5]); }
+  }
+  function buildMelbourne(marks, glows, litG, rnd) {
+    const H6 = new Geo(); const glass = (c) => c; const red = [1, 0.12, 0.08];
+    const tower = (a, r, w, d, h, col, taper) => { const [x, z] = at(a, r); H6.box(x, h / 2 - 2, z, w, h, d, col, 0, taper || 0); return [x, z]; };
+    // Australia 108 (tallest): slim tower with the gold "starburst" band
+    let [x, z] = tower(0.69, 520, 20, 16, 250, [0.55, 0.6, 0.68], 2.5);
+    litG('gold', [1.0, 0.72, 0.25]).box(x, 250 * 0.7, z, 22, 7, 18, [1, 1, 1], 1); glows.push([x, 250, z, 1, 0.12, 0.08, 6]);
+    // Eureka Tower: dark blue-grey glass, gold crown, red stripe
+    [x, z] = tower(0.76, 470, 22, 22, 228, [0.28, 0.34, 0.46]);
+    litG('gold', [1.0, 0.72, 0.25]).box(x, 228 - 14, z, 22.6, 26, 22.6, [1, 1, 1], 1);
+    litG('red', [0.9, 0.1, 0.08]).box(x + 6, 110, z + 11.4, 3, 150, 0.6, [1, 1, 1], 1); glows.push([x, 230, z, 1, 0.8, 0.4, 10]);
+    // Rialto twins (blue glass), 120 Collins with mast, 101 Collins, Collins Arch
+    [x, z] = tower(0.62, 560, 20, 18, 185, [0.25, 0.38, 0.6]); tower(0.6, 575, 16, 14, 160, [0.25, 0.38, 0.6]);
+    [x, z] = tower(0.56, 590, 18, 18, 195, [0.62, 0.6, 0.56]); marks.box(x, 195 + 18, z, 1.4, 36, 1.4, [0.7, 0.7, 0.72], 0); glows.push([x, 231, z, 1, 0.12, 0.08, 6]);
+    tower(0.52, 610, 20, 20, 190, [0.5, 0.52, 0.56]); tower(0.66, 610, 26, 16, 150, [0.36, 0.42, 0.5]);
+    // Arts Centre spire: lit lattice cone on a low base
+    [x, z] = at(0.85, 420); const sp = litG('spire', [0.55, 0.7, 1.0]); H6.box(x, 8, z, 40, 20, 30, [0.4, 0.38, 0.36], 0);
+    const N = 8, base = 14, top = 150;
+    for (let i = 0; i < N; i++) { const a0 = i / N * Math.PI * 2, a1 = (i + 1) / N * Math.PI * 2;
+      sp.beam([x + Math.cos(a0) * base, 16, z + Math.sin(a0) * base], [x, top, z], 1.4, [1, 1, 1], 1);
+      for (const t of [0.15, 0.32, 0.5, 0.66]) { const rr = base * (1 - t), y = 16 + (top - 16) * t;
+        sp.beam([x + Math.cos(a0) * rr, y, z + Math.sin(a0) * rr], [x + Math.cos(a1) * rr, y, z + Math.sin(a1) * rr], 1.0, [1, 1, 1], 1); } }
+    glows.push([x, top + 2, z, 1, 1, 1, 9]); glows.push([x, 70, z, 0.5, 0.6, 1, 26]);
+    // Flinders Street Station: long yellow facade, green dome, clock tower; outlined in warm light
+    [x, z] = at(0.73, 395); marks.box(x, 9, z, 90, 18, 16, [0.85, 0.62, 0.22], 0); marks.cyl(x - 10, 26, z, 9, 7, 14, 12, [0.25, 0.45, 0.3], 0);
+    marks.box(x + 36, 22, z, 8, 44, 8, [0.85, 0.62, 0.22], 0); litG('warm', [1.0, 0.75, 0.35]).box(x, 18.3, z + 8.1, 90, 1.2, 0.4, [1, 1, 1], 1);
+    glows.push([x - 10, 34, z, 1, 0.8, 0.45, 12]); glows.push([x + 36, 40, z + 4.5, 1, 0.95, 0.8, 5]);
+    // MCG: bowl with six light towers
+    const [cx, cz] = at(0.95, 540);
+    for (let i = 0; i < 30; i++) { const a = i / 30 * Math.PI * 2; marks.box(cx + Math.cos(a) * 52, 10, cz + Math.sin(a) * 42, 14, 20 + (i % 2) * 2, 14, [0.8, 0.8, 0.84], true); }
+    for (let i = 0; i < 6; i++) { const a = (i + 0.5) / 6 * Math.PI * 2; const lx = cx + Math.cos(a) * 66, lz = cz + Math.sin(a) * 54;
+      marks.cyl(lx, 34, lz, 1.6, 1.0, 68, 6, [0.6, 0.6, 0.62], 0); litG('flood', [1, 0.97, 0.88]).box(lx, 69, lz, 12, 5, 2.5, [1, 1, 1], 1); glows.push([lx, 69, lz, 1, 0.97, 0.88, 26]); }
+    glows.push([cx, 30, cz, 0.9, 0.95, 1, 70]);
+    // Melbourne Star (Docklands wheel), LED rim
+    [x, z] = near(0.4, 560); const rim = litG('star', [0.55, 0.35, 1.0]); const r = 42, cy = 52;
+    for (let i = 0; i < 40; i++) { const a0 = i / 40 * Math.PI * 2, a1 = (i + 1) / 40 * Math.PI * 2;
+      rim.beam([x + Math.cos(a0) * r, cy + Math.sin(a0) * r, z], [x + Math.cos(a1) * r, cy + Math.sin(a1) * r, z], 1.6, [1, 1, 1], 1);
+      if (i % 4 === 0) { marks.beam([x, cy, z], [x + Math.cos(a0) * r, cy + Math.sin(a0) * r, z], 0.5, [0.8, 0.8, 0.84], 0); glows.push([x + Math.cos(a0) * r, cy + Math.sin(a0) * r, z + 1, 0.7, 0.4, 1, 6]); } }
+    marks.beam([x - 14, 0, z], [x, cy, z], 2.4, [0.75, 0.75, 0.8], 0); marks.beam([x + 14, 0, z], [x, cy, z], 2.4, [0.75, 0.75, 0.8], 0);
+    // Bolte Bridge: twin square pylons in the median, lit; deck across the water
+    for (const [a, rr] of [[0.12, 470], [0.24, 465]]) { [x, z] = near(a, rr); marks.box(x, 4, z, 40, 8, 26, [0.55, 0.55, 0.58], 0);
+      for (const dz of [-4, 4]) { marks.box(x, 70, z + dz, 5, 140, 5, [0.72, 0.74, 0.78], 0, 0.6); litG('bolte', [0.75, 0.85, 1.0]).box(x, 70, z + dz + 2.55, 4.2, 136, 0.2, [1, 1, 1], 1); glows.push([x, 141, z + dz, 1, 0.12, 0.08, 4]); } }
+    { const [x0, z0] = near(0.0, 480), [x1, z1] = near(0.36, 455); marks.beam([x0, 22, z0], [x1, 22, z1], 6, [0.5, 0.5, 0.54], 0);
+      for (let i = 0; i <= 10; i++) { const t = i / 10; glows.push([x0 + (x1 - x0) * t, 26, z0 + (z1 - z0) * t, 1, 0.8, 0.5, 4]); } }
+    return H6;
+  }
   // distant scenery per city: hills/mesas, skyline, landmarks; plus glow points (stadium lights etc.)
   function buildScenery(R, envId) {
     const env = ENVS[envId]; let seed = 11 + envId.length * 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     const g = new Geo(), glows = []; const hc = hex(env.hills);
-    for (let i = 0; i < 26; i++) { const a = i / 26 * Math.PI * 2 + rnd() * 0.2; const d = 700 + rnd() * 500; const r = 120 + rnd() * 220;
+    if (!env.melb) for (let i = 0; i < 26; i++) { const a = i / 26 * Math.PI * 2 + rnd() * 0.2; const d = 700 + rnd() * 500; const r = 120 + rnd() * 220;
       if (env.mesa) g.cyl(Math.cos(a) * d, 30, Math.sin(a) * d - 200, r * 0.7, r * 0.55, 60 + rnd() * 60, 9, hc, true);
       else g.cyl(Math.cos(a) * d, r * 0.18 - 8, Math.sin(a) * d - 200, r, 8, r * 0.36 + 30, 9, hc, true); }
     if (env.mesa) for (let i = 0; i < 8; i++) { const x = -260 + i * 70 + rnd() * 30, z = -220 - rnd() * 120, r = 18 + rnd() * 26; g.cyl(x, 16, z, r, r * 0.8, 40 + rnd() * 40, 8, hex('#a44a1c'), true); }
@@ -121,11 +178,15 @@
         for (const s of [-1, 1]) marks.box(cx + s * (span / 2 + 8), 16, cz, 14, 32, 18, [0.8, 0.74, 0.62], 0); }
       if (m === 'mountain') { g.cyl(-120, 90, -620, 420, 40, 200, 11, hex('#2f3f2c'), true); g.cyl(-120, 200, -620, 60, 8, 30, 11, [0.92, 0.94, 0.96], true); }
     }
+    const lit = {}; const litG = (k, col) => (lit[k] = lit[k] || { g: new Geo(), col }).g; let heroes = null;
+    if (env.melb) heroes = buildMelbourne(marks, glows, litG, rnd);
     const city = new Geo(); const c = env.city;
     if (c) for (let i = 0; i < c.n; i++) { const t = i / c.n; const x = lerp(c.x0, c.x1, t) + rnd() * 6, z = c.z - rnd() * 90; const w = c.thin ? 7 + rnd() * 6 : 8 + rnd() * 12;
       const h = c.hmin + Math.pow(rnd(), 1.8) * (c.hmax - c.hmin); city.box(x, h / 2 - 2, z, w, h, c.thin ? 7 + rnd() * 6 : 8 + rnd() * 12, [1, 1, 1], true);
       if (h > 90 && rnd() < 0.5) glows.push([x, h + 1, z, 1, 0.15, 0.1, 4]); }
-    return { hills: R.mesh(g), marks: R.mesh(marks), city: R.mesh(city), glows, hasCity: !!c };
+    if (env.melb) buildMelbCity(city, glows, rnd);
+    const litM = Object.values(lit).map(o => ({ mesh: R.mesh(o.g), col: o.col }));
+    return { hills: R.mesh(g), marks: R.mesh(marks), city: R.mesh(city), glows, hasCity: !!c || !!env.melb, heroes: heroes ? R.mesh(heroes) : null, lit: litM };
   }
 
   // ---------- vehicles (paint: 1 body, 2 scarf stripes, 3 club colour, 4 hoops) ----------
@@ -255,6 +316,15 @@
   Bridge.prototype.burst = function (x, y, z, col, n) { for (let i = 0; i < (n || 70); i++) { const a = Math.random() * Math.PI * 2, b = Math.acos(Math.random() * 2 - 1), s = 9 + Math.random() * 9;
     this.fireworks.push({ x, y, z, vx: Math.sin(b) * Math.cos(a) * s, vy: Math.cos(b) * s, vz: Math.sin(b) * Math.sin(a) * s, life: 1.2 + Math.random() * 0.9, col }); } };
 
+
+  // cable-stay pylon pair (West Gate skin): a portal tower straddling the deck with a small cable fan both ways
+  function buildStays(R) { // single median mast with a central plane of stays (Bolte / West Gate feel, keeps the lanes and labels clear)
+    const p = new Geo(), c = new Geo(); const ht = TOP + 24;
+    p.box(0, H / 2, 0, 2.6, H, 3.2, [1, 1, 1], 1); p.box(0, (TOP + ht) / 2, 0, 1.5, ht - TOP, 1.5, [1, 1, 1], 1, 0.25);
+    for (let i = 0; i < 5; i++) { const ya = ht - 2 - i * 2.6; const reach = S * (0.16 + i * 0.1);
+      for (const s of [-1, 1]) c.beam([0, ya, 0], [s * reach, TOP + 0.2, 0], 0.16, [1, 1, 1], 1); }
+    return { pylon: R.mesh(p), cables: R.mesh(c) };
+  }
   // ---------- world ----------
   function World(R) {
     this.R = R; this.veh = buildVehicles(R); this.bridges = [new Bridge(0)]; this.theme = 'day'; this.envId = 'melbourne';
@@ -291,14 +361,22 @@
         emis: c.scoring && !c.scored ? [0.25, 0.18, 0.02] : [0, 0, 0] }); }
     if (scenery) { const sc = this.scen, md = M.trs(b.ox, 0, 0, 0);
       items.push({ mesh: sc.hills, model: md, pat: 3, rough: 1, cast: false }); items.push({ mesh: sc.marks, model: md, pat: 4, rough: 0.5, cast: false });
-      if (sc.hasCity) items.push({ mesh: sc.city, model: md, pat: 6, base: L('#8a96a6'), rough: 0.5, cast: false }); }
+      if (sc.hasCity) items.push({ mesh: sc.city, model: md, pat: 6, base: L('#8a96a6'), rough: 0.5, cast: false });
+      if (sc.heroes) items.push({ mesh: sc.heroes, model: md, pat: 6, rough: 0.35, metal: 0.2, cast: false });
+      const nt = (THEMES[this.theme] || THEMES.day).night;
+      for (const lm of sc.lit) items.push({ mesh: lm.mesh, model: md, pat: 0, base: L('#9aa0a8'), emis: lm.col.map(c => c * (0.15 + 2.2 * nt)), rough: 0.6, cast: false }); }
+    if (sk.stays && b.pillars.length) { const st = this.stays || (this.stays = buildStays(this.R)); const P = b.pillars;
+      const nt = (THEMES[this.theme] || THEMES.day).night;
+      for (const [px, ry] of [[P[0].x - S * 0.55, 0], [P[P.length - 1].x + S * 0.55, Math.PI]]) { const md = M.trs(px, 0, 0, ry);
+        items.push({ mesh: st.pylon, model: md, pat: 1, base: pil, rough: 0.6, metal: 0.25 });
+        items.push({ mesh: st.cables, model: md, pat: 0, base: L('#d8dee6'), emis: [0.55, 0.65, 0.85].map(c => c * nt * 0.45), rough: 0.4, metal: 0.5, cast: false }); } }
     return items;
   };
   World.prototype.glowsFor = function (b) {
     const night = (THEMES[this.theme] || THEMES.day).night; const sk = SKINS[this.skin]; const arr = [];
     const push = (x, y, z, r, g, bl, a, s) => arr.push(x, y, z, r, g, bl, a, s);
     if (night > 0.1 || sk.glow) {
-      const lc = sk.glow ? sk.glow : [1.0, 0.82, 0.5]; const a = Math.max(night, sk.glow ? 0.8 : 0); const [Lx] = b.edges(); const segL = S / SEGS; const lamps = [];
+      const lc = sk.glow ? sk.glow : sk.lampCol || [1.0, 0.82, 0.5]; const a = Math.max(night, sk.glow ? 0.8 : 0); const [Lx] = b.edges(); const segL = S / SEGS; const lamps = [];
       const addL = xa => { lamps.push(xa + segL * 1.5); lamps.push(xa + segL * 4.5); };
       if (b.pillars.length) { addL(Lx); addL(b.pillars[b.pillars.length - 1].x); b.spans.forEach((s, j) => { if (s.prog >= 1) addL(b.pillars[j].x); }); }
       for (const x of lamps) for (const z of [-DECK_W / 2 + 1.5, DECK_W / 2 - 1.5]) push(x, TOP + 5.1, z, lc[0], lc[1], lc[2], a * 0.9, 7);
@@ -331,7 +409,11 @@
       const vp = M.mul(proj, M.lookAt(eye, target, [0, 1, 0])); let ok = true;
       for (const q0 of pts) { const q = M.xform(vp, q0); if (q[3] <= 0 || Math.abs(q[0]) > xm || q[1] > yhi || q[1] < ylo) { ok = false; break; } }
       if (ok) hi = d; else lo = d; }
-    const d = hi * (o.zoom || 1); return { eye: [target[0] + dir[0] * d, target[1] + dir[1] * d, target[2] + dir[2] * d], target, fov, shift, d };
+    let sh2 = shift;
+    { const eye = [target[0] + dir[0] * hi, target[1] + dir[1] * hi, target[2] + dir[2] * hi]; const vp = M.mul(proj, M.lookAt(eye, target, [0, 1, 0]));
+      let ymin = 9; for (const q0 of pts) { const q = M.xform(vp, q0); ymin = Math.min(ymin, q[1]); }
+      const slack = ymin - (ylo + 0.03); if (slack > 0) sh2 = shift - slack * (o.compose == null ? 0.92 : o.compose); }
+    const d = hi * (o.zoom || 1); return { eye: [target[0] + dir[0] * d, target[1] + dir[1] * d, target[2] + dir[2] * d], target, fov, shift: sh2, d };
   };
   // Low chase shot on a car (burnout-cam).
   // Low tracking shot from the open-water side that follows a scoring car across the deck (burnout-cam style).

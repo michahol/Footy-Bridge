@@ -26,6 +26,35 @@
   const loose = s => s.replace(/ph/g, 'f').replace(/ck/g, 'k').replace(/(.)\1+/g, '$1').replace(/(ie|ey|ee|y)$/, 'i');
   const key = s => { const n = norm(s); return GMAP.get(n) || loose(n); };
 
+  // Nicknames / short forms (one hop each way): typing any of these for a player's listed first name is accepted
+  // (shown as "Matched 'Cam' → Cameron Bruce"). Formal:short,short...
+  const NICK = ('abraham:abe|adam:ads|adrian:ade|alan:al|albert:al,bert,bertie|alexander:alex,al,xander,lex,sandy|alex:al|alfred:alf,alfie,fred|alistair:ali,al|allan:al|allen:al|' +
+    'andrew:andy,drew,andie|angus:gus|anthony:tony,ant,anto|antony:tony,ant|archibald:archie,arch|archer:archie|arthur:art,artie|augustine:gus|augustus:gus|' +
+    'barry:baz|bartholomew:bart|benjamin:ben,benny,benji,benjy|bernard:bernie,bern|bradley:brad|brendan:bren|brendon:bren|bryan:bry|brian:bry|' +
+    'callum:cal|calvin:cal|cameron:cam,cammy|campbell:cam|charles:charlie,chas,chuck,chaz|christian:chris|christopher:chris,kit,topher|kristopher:kris,chris|' +
+    'clifford:cliff|clinton:clint|colin:col|cornelius:con,neil|cyril:cy|damian:damo|damien:damo|daniel:dan,danny,dano|darren:daz|david:dave,davey,davo,davy|' +
+    'dean:deano|dennis:den,denny|denis:den|desmond:des|dominic:dom|dominick:dom|donald:don,donny|douglas:doug,dougie|duncan:dunc|' +
+    'edward:ed,eddie,ted,teddy,ned|edwin:ed|edmund:ed,ned|elliot:eli|elliott:eli|ernest:ernie|ezekiel:zeke|francis:frank,fran,frankie|frederick:fred,freddie,freddy|' +
+    'gabriel:gabe|garry:gaz|gary:gaz|geoffrey:geoff,jeff|jeffrey:jeff,geoff|gerald:gerry,ged|gerard:gerry,ged|gilbert:gil|gordon:gordie,gordo|graham:gra|graeme:gra|' +
+    'gregory:greg|harold:harry,hal|harrison:harry,haz|henry:harry,hal,hank|herbert:herb,bert|howard:howie|hugh:hughie|hugo:hughie|isaac:ike,izzy|' +
+    'jacob:jake,jack|jackson:jack,jacko,jax|jaxon:jax|james:jim,jimmy,jamie,jimmie,jimbo|jarrod:jaz|jason:jase,jay|jayden:jay|jeremy:jez,jerry|jesse:jess|' +
+    'john:johnny,jack,jock|johnathan:jon,jono|jonathan:jon,jono,johnno|jonathon:jon,jono,johnno|jordan:jordy|joseph:joe,joey|joshua:josh|kenneth:ken,kenny|' +
+    'kevin:kev|kristian:kris|lachlan:lachie,lochie,lachy,lachey,lockie|laurence:laurie,larry,lawrie|lawrence:laurie,larry,lawrie|leonard:len,lenny,leo|' +
+    'leslie:les|lewis:lew|louis:lou|lucas:luke|luke:lukey|malcolm:mal|marcus:marc,mark|mark:marky|martin:marty|matthew:matt,matty|mathew:matt,matty|' +
+    'maurice:mo|maxwell:max|maximilian:max|michael:mick,mike,mickey,micky,mikey|mitchell:mitch|nathan:nath,nate|nathaniel:nat,nate|nicholas:nick,nic,nicky|' +
+    'norman:norm|oliver:ollie,olly|oscar:ossie|patrick:pat,paddy|percival:percy|peter:pete|phillip:phil|philip:phil|raymond:ray|reginald:reg|' +
+    'richard:rick,ricky,rich,richie,dick|robert:rob,robbie,bob,bobby,bert|roderick:rod|rodney:rod|ronald:ron,ronnie|russell:russ|samuel:sam,sammy|' +
+    'sebastian:seb|shannon:shan|simon:si|stanley:stan|stephen:steve,stevie,stevo|steven:steve,stevie,stevo|stewart:stu|stuart:stu|terence:terry|terrence:terry|' +
+    'theodore:theo,ted|thomas:tom,tommy|timothy:tim,timmy|tobias:toby|travis:trav|trevor:trev|tyrone:ty|tyson:ty|vincent:vince|walter:wally,walt|' +
+    'wesley:wes|william:will,bill,billy,willie,liam,willy|xavier:xav|zachary:zac,zach,zak,zack|zachariah:zac,zach').split('|');
+  const NMAP = new Map(); const addN = (a, b) => { if (a === b) return; if (!NMAP.has(a)) NMAP.set(a, new Set()); NMAP.get(a).add(b); };
+  NICK.forEach(e => { const [f, ns] = e.split(':'); const list = ns.split(','); list.forEach(n => { addN(f, n); addN(n, f); });
+    list.forEach(n => list.forEach(m => addN(n, m))); });
+  // spelling variants of a formal share each other's short forms (steven/stephen -> steve; mathew/matthew -> matt)
+  const nickAlts = f => { const out = new Set(NMAP.get(f) || []);
+    const k = GMAP.get(f); if (k) for (const [n, kk] of GMAP) if (kk === k && n !== f) { out.add(n); for (const y of (NMAP.get(n) || [])) out.add(y); }
+    out.delete(f); return Array.from(out); };
+
   function dl(a, b, max) { // Damerau-Levenshtein (OSA) with early exit
     const la = a.length, lb = b.length; if (Math.abs(la - lb) > max) return max + 1;
     let p2 = null, p = Array.from({ length: lb + 1 }, (_, j) => j);
@@ -46,7 +75,7 @@
     const P = []; const HOF = hofArr || [];
     dbStr.split('|').forEach(row => { const i = row.indexOf(':'); const l = row.slice(0, i);
       row.slice(i + 1).split(',').forEach(tok => { if (!tok) return; const a = tok.split('~'); const f = a[0]; const flag = a[3] || '';
-        P.push({ f, l: pretty(l), nf: norm(f), nl: norm(l), kf: key(f), kl: key(l), fam: flag.includes('*'),
+        P.push({ f, l: pretty(l), nf: norm(f), nl: norm(l), kf: key(f), kl: key(l), alt: nickAlts(norm(f)), fam: flag.includes('*'),
           u: flag.includes('u'), hof: flag.includes('L') ? 2 : flag.includes('H') ? 1 : 0, y0: +a[1] || 0, y1: +a[2] || 0, card: a[4] != null ? +a[4] : -1, n: +a[5] || 1 }); }); });
     const byKey = new Map(); P.forEach((p, i) => byKey.set(p.nf + '|' + p.nl, i));
     (famStr || '').split('|').forEach(n => { const sp = n.indexOf(' '); if (sp < 0) return; const k = norm(n.slice(0, sp)) + '|' + norm(n.slice(sp + 1)); if (byKey.has(k)) P[byKey.get(k)].fam = true; });
@@ -89,12 +118,13 @@
       const kt = key(t); let bestHit = null;
       const consider = (j, form, kind) => {
         if (!form) return; let d;
-        if (t === form) d = 0; else if (kind === 'key' && kt === form) d = 0.5; else { const a = allow(form.length); d = dl(t, form, a); if (d > a) return; }
+        if (t === form) d = kind === 'nick' ? 0.6 : 0; else if (kind === 'key' && kt === form) d = 0.5; else if (kind === 'nick') return; else { const a = allow(form.length); d = dl(t, form, a); if (d > a) return; }
         if (!bestHit || d < bestHit.d || (d === bestHit.d && P[j].fam && !P[bestHit.j].fam)) bestHit = { j, d };
       };
       for (const j of cands) { const p = P[j]; const ans = role === 'last' ? p.nl : p.nf;
         consider(j, ans, 'plain'); consider(j, role === 'last' ? p.kl : p.kf, 'key'); consider(j, p.nf + p.nl, 'plain');
-        if (ctx) consider(j, role === 'last' ? ctx + p.nl : p.nf + ctx, 'plain'); }
+        if (ctx) consider(j, role === 'last' ? ctx + p.nl : p.nf + ctx, 'plain');
+        for (const al of p.alt) { consider(j, al + p.nl, 'nick'); if (role === 'first') { consider(j, al, 'nick'); if (ctx) consider(j, al + ctx, 'nick'); } } }
       if (!bestHit && t.length >= 5) { // unique prefix, Krillion-style vagueness
         const hits = cands.filter(j => (role === 'last' ? P[j].nl : P[j].nf).startsWith(t));
         const forms = new Set(hits.map(j => role === 'last' ? P[j].nl : P[j].nf)); if (forms.size === 1) bestHit = { j: hits.find(j => P[j].fam) ?? hits[0], d: 1 };
@@ -134,7 +164,7 @@
       return out; }
 
     return { P, HOF, card, puzzles, tiers, pick, check, extend, extendOptions, canExtend, rarity, RARITY, search, norm, key, followers, leaders,
-      byFirst, byLast, count: P.length, famousCount: P.filter(p => p.fam).length, name: i => P[i].f + ' ' + P[i].l, rng: mulberry32, hashStr };
+      byFirst, byLast, nickAlts, count: P.length, famousCount: P.filter(p => p.fam).length, name: i => P[i].f + ' ' + P[i].l, rng: mulberry32, hashStr };
   }
   root.FBEngine = Engine;
   if (typeof module !== 'undefined') module.exports = Engine;

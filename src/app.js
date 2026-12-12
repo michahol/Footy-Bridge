@@ -44,15 +44,15 @@
   }
   const SHOP = {
     guernseys: CLUBS.map((c, i) => ({ id: c[0], name: c[1], price: i >= 18 ? 4000 : 1500 })),
-    skins: [['concrete', 0], ['sandstone', 2000], ['steel', 2500], ['red', 3000], ['neon', 6000], ['gold', 8000]].map(([id, price]) => ({ id, name: SKINS[id].name, price })),
-    themes: [['auto', 0], ['day', 0], ['storm', 1500], ['sunset', 2000], ['night', 3000], ['neon', 5000], ['gf', -1]].map(([id, price]) => ({ id, name: id === 'auto' ? 'Match the City' : THEMES[id].name, price })),
+    skins: [['westgate', 0], ['concrete', 0], ['sandstone', 2000], ['steel', 2500], ['red', 3000], ['neon', 6000], ['gold', 8000]].map(([id, price]) => ({ id, name: SKINS[id].name, price })),
+    themes: [['auto', 0], ['day', 0], ['storm', 1500], ['sunset', 2000], ['night', 3000], ['neon', 5000], ['gf', -1]].map(([id, price]) => ({ id, name: id === 'auto' ? 'Match the City (Melbourne nights)' : THEMES[id].name, price })),
     posts: [['standard', 0, 'Standard'], ['cinematic', 1500, 'Cinematic'], ['noir', 1500, 'Noir'], ['retro', 2000, 'Retro TV'], ['pixel', 2500, 'Pixel'], ['neon', 3000, 'Neon Dream']].map(([id, price, name]) => ({ id, name, price }))
   };
   const ACH = [
     ['first', '🌉', 'Opening Bounce', 'Complete your first bridge'], ['speed', '⚡', 'Lightning Hands', 'Answer within 3 seconds'],
     ['legend', '💎', 'Deep Cut', 'Find an Ultra Rare answer'], ['hof', '🎖️', 'Hall of Famer', 'Answer with a Hall of Fame player'], ['legendcard', '🃏', 'Living Legend', 'Answer with an official Legend'], ['hof10', '🗂️', 'Card Collector', 'Pull 10 legend cards'], ['link', '➕', 'Second Helping', 'Find a bonus answer'],
     ['chain3', '🧹', 'Clean Sweep', 'Find every possible answer in a round (3+)'], ['perfect', '🏅', 'Perfect Quarter', 'Clear a Classic level without losing a life'],
-    ['gf', '🏆', 'Grand Final Hero', 'Win the Daily 5 Grand Final'], ['streak3', '🔥', 'Three-peat', 'Play the Daily 5 three days running'],
+    ['gf', '🏆', 'Daily Champion', 'Solve the hardest Daily 5 puzzle'], ['streak3', '🔥', 'Three-peat', 'Play the Daily 5 three days running'],
     ['streak7', '👑', 'Dynasty', '7-day Daily 5 streak'], ['endless10', '🏃', 'Marathon', 'Reach round 10 in Endless'],
     ['endless25', '🦾', 'Ironman', 'Reach round 25 in Endless'], ['cars500', '🚗', 'Peak Hour', '500 cars across your bridges'],
     ['cars5000', '🚦', 'Gridlock', '5,000 cars across your bridges'], ['bridges50', '🏗️', 'Engineer', 'Build 50 bridges'],
@@ -64,12 +64,14 @@
 
   // ---------- storage ----------
   const KEY = 'footybridge.v1';
-  const DEF = () => ({ nick: 'Player', points: 0, earned: 0, owned: { guernseys: [], skins: ['concrete'], themes: ['auto', 'day'], posts: ['standard'] },
-    eq: { guernsey: null, skin: 'concrete', theme: 'auto', post: 'standard' }, set: { sound: true, music: true, haptics: true, quality: 'auto', kbfit: 'auto' },
+  const DEF = () => ({ nick: 'Player', points: 0, earned: 0, owned: { guernseys: [], skins: ['westgate', 'concrete'], themes: ['auto', 'day'], posts: ['standard'] },
+    eq: { guernsey: null, skin: 'westgate', theme: 'auto', post: 'standard' }, set: { sound: true, music: true, haptics: true, quality: 'auto', kbfit: 'auto', city: 'melbourne' },
     st: { rounds: 0, solved: 0, cars: 0, bridges: 0, legend: 0, links: 0, games: 0, bestEndless: 0, bestClassic: 0, bestDaily: 0 },
     daily: { date: null, score: 0, streak: 0, last: null, done: false, grid: '' }, ach: {}, boards: { classic: [], endless: [], daily: [] }, tut: false });
   let SAVE; try { SAVE = Object.assign(DEF(), JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { SAVE = DEF(); }
   ['owned', 'eq', 'set', 'st', 'daily', 'boards'].forEach(k => SAVE[k] = Object.assign(DEF()[k], SAVE[k] || {}));
+  // v2 look: Melbourne at night with the West Gate bridge is the default (one-time switch for older saves)
+  if (!SAVE.v2look) { SAVE.v2look = true; if (!SAVE.owned.skins.includes('westgate')) SAVE.owned.skins.unshift('westgate'); if (SAVE.eq.skin === 'concrete') SAVE.eq.skin = 'westgate'; if (SAVE.eq.theme === 'day') SAVE.eq.theme = 'auto'; SAVE.set.city = SAVE.set.city || 'melbourne'; }
   if (!SAVE.owned.themes.includes('auto')) { SAVE.owned.themes.unshift('auto'); if (SAVE.eq.theme === 'day') SAVE.eq.theme = 'auto'; }
   function persist() { try { localStorage.setItem(KEY, JSON.stringify(SAVE)); } catch (e) { } cloudSaveSoon(); }
 
@@ -167,10 +169,10 @@
   }
   const lin = h => { const n = parseInt(h.slice(1), 16); return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255].map(x => Math.pow(x, 2.2)); };
   function envFor(g) {
-    if (!g) return W.menuEnv || 'melbourne';
+    if (!g || SAVE.set.city !== 'tour') return 'melbourne';
     const O = ENV_ORDER; const m = g.mode; const rd = Math.max(1, g.round);
     if (m === 'tutorial' || m === 'demo') return 'melbourne';
-    if (m === 'daily') return rd === 5 ? 'melbourne' : O[(E.hashStr(today()) + rd) % O.length];
+    if (m === 'daily') return O[(E.hashStr(today()) + rd) % O.length];
     if (m === 'endless') return O[Math.floor((rd - 1) / 5) % O.length];
     if (m === 'classic') return O[(g.level - 1) % O.length];
     return O[(((g.opts.seed || 0) >>> 0) + Math.floor((rd - 1) / 2)) % O.length];
@@ -318,7 +320,7 @@
   const MAX_CARS = 13, MIN_CARS = 3, CAR_EVERY = 2.5; // one car fewer every 2.5 s, never fewer than 3 — the clock counts up, you can't time out
   const carsAt = t => clamp(MAX_CARS - Math.floor(t / CAR_EVERY), MIN_CARS, MAX_CARS);
   function tierFor(st) {
-    if (st.mode === 'daily') return [1, 2, 2, 3, 3][st.round - 1] || 3;
+    if (st.mode === 'daily') return [1, 2, 3, 4, 5][st.round - 1] || 5; // five random puzzles, easiest to hardest
     if (st.mode === 'endless') return clamp(1 + Math.floor((st.round - 1) / 5), 1, 5);
     if (st.mode === 'local' || st.mode === 'online') return [1, 2, 2, 3, 3][(st.round - 1) % 5];
     const lv = st.level; const base = [1, 1, 2, 2, 3][Math.min(lv - 1, 4)]; return clamp(base + (st.round % 5 === 0 ? 1 : 0) + Math.floor((lv - 1) / 5), 1, 5);
@@ -350,9 +352,8 @@
     this.forceTheme = null;
     for (const b of [me, opp]) if (b) for (const c of b.cars) if (c.scoring && !c.scored) { c.scored = true; c.scoring = false; this.carScored(c, b); }
     const prevEnv = W.envId;
-    if (this.mode === 'daily' && this.round === 5) { musicLevel(1); this.forceTheme = 'gf'; banner('GRAND FINAL', '#ffd75a', 1900, 'The G · Melbourne'); SFX.siren(); }
-    applyLook(); if (W.theme === 'night') unlock('night');
-    if (W.envId !== prevEnv || this.round === 1) { const en = ENVS[W.envId]; if (!(this.mode === 'daily' && this.round === 5)) setTimeout(() => banner(en.name, '#fff', 1700, en.sub), 120); }
+    applyLook(); if (W.theme === 'night' || W.theme === 'melb') unlock('night');
+    if (W.envId !== prevEnv || this.round === 1) { const en = ENVS[W.envId]; setTimeout(() => banner(en.name, '#fff', 1700, en.sub), 120); }
     let z;
     if (this.mode === 'tutorial' || this.mode === 'demo') z = TUT[this.round - 1].z();
     else if (this.p2 && this.turn === 1) z = this.z;
@@ -521,7 +522,7 @@
   };
   Game.prototype.levelDone = function () {
     const perfect = !this.levelLost; if (perfect) unlock('perfect'); const bonus = 250 * this.level + (perfect ? 500 : 0);
-    this.add(bonus); persist(); const nextEnv = ENVS[ENV_ORDER[this.level % ENV_ORDER.length]];
+    this.add(bonus); persist(); const nextEnv = ENVS[SAVE.set.city === 'tour' ? ENV_ORDER[this.level % ENV_ORDER.length] : 'melbourne'];
     show(`<div class="spacer"></div><div class="sub">Level ${this.level} cleared</div><div class="big">${fmt(this.score)}</div>
       <div class="stats"><div><b>+${fmt(bonus)}</b><span>Level bonus</span></div><div><b>${'♥'.repeat(this.lives)}</b><span>Lives</span></div><div><b>${perfect ? 'YES' : 'no'}</b><span>Perfect</span></div></div>
       ${this.rarest()}<div class="spacer"></div><button class="btn" id="nx">Level ${this.level + 1} · ${esc(nextEnv.name)} ▶</button><div style="height:8px"></div><button class="btn alt" id="qt">Bank & quit</button>`, 'dim');
@@ -604,7 +605,7 @@
       <button class="btn" id="play">▶ Play Classic <small>5 rounds a level</small></button>
       <div style="height:8px"></div>
       <div class="grid">
-        <button class="tile" id="daily"><span class="ic">📅</span><b>Daily 5</b><span>${doneToday ? 'Done · ' + fmt(d.score) + ' · ' + d.streak + '🔥' : 'Ends in a Grand Final'}</span></button>
+        <button class="tile" id="daily"><span class="ic">📅</span><b>Daily 5</b><span>${doneToday ? 'Done · ' + fmt(d.score) + ' · ' + d.streak + '🔥' : '5 puzzles · easy → hard'}</span></button>
         <button class="tile" id="endless"><span class="ic">♾️</span><b>Endless</b><span>Best ${fmt(SAVE.st.bestEndless)}</span></button>
         <button class="tile" id="battle"><span class="ic">⚔️</span><b>2-Player Battle</b><span>Room code · split screen</span></button>
         <button class="tile" id="how"><span class="ic">🎓</span><b>How to Play</b><span>Tutorial & demo</span></button>
@@ -632,7 +633,7 @@
       <div class="card"><h3>🃏 Legends</h3><p>Answer with an Australian Football Hall of Fame member and their trading card pops up — Legends like <b>Leigh Matthews</b>, <b>Dick Reynolds</b> or <b>Roy Cazaly</b> score the most of all.</p></div>
       <div class="card"><h3>🎯 Bonus answers</h3><p>The 🎯 counter shows how many players fit the gap. Solve it, then you get a <b>10 second countdown</b> to name another — every correct bonus answer resets it to 10 so you get another shot. Keep naming the others: <b>Zac Bailey</b> → Scott, then <b>Smith</b>, <b>Banfield</b>, <b>Williams</b>… Each extra answer scores 50 × rarity and sends 3 more cars; find them all for a <b>Clean Sweep</b> bonus. Hit Next (or GO on an empty box) when you're done.</p></div>
       <div class="card"><h3>🧠 Close enough counts</h3><p>Like Krillion, it knows every possible answer. Misspellings (“Hepell”), spelling variants (“Kieran”), the full name (“Eddie Betts”) or the whole chain (“Robert Eddy Betts”) all count.</p></div>
-      <div class="card"><h3>🏉 Modes</h3><p><b>Classic</b>: levels of 5 rounds in a new city each level, 3 lives (skipping costs one). <b>Daily 5</b>: same puzzles for everyone, ending in a Grand Final. <b>Endless</b>: survive as long as you can. <b>Battle</b>: 2 players, split screen.</p></div>
+      <div class="card"><h3>🏉 Modes</h3><p><b>Classic</b>: levels of 5 rounds over the Yarra at night (switch on Tour in Settings for a new city each level), 3 lives (skipping costs one). <b>Daily 5</b>: five random puzzles that get harder each round, the same for everyone today. <b>Endless</b>: survive as long as you can. <b>Battle</b>: 2 players, split screen.</p></div>
       <div class="card"><h3>✅ The database</h3><p>${fmt(E.count)} players: every VFL/AFL player who played from 1970 on, plus pre-1970 Hall of Famers and Legends, from AFL Tables and the Australian Football Hall of Fame. Charles Brownlow is in too.</p></div>
       </div><div style="height:10px"></div><div class="row"><button class="btn alt" id="demo">▶ Watch demo</button><button class="btn" id="tut">Try tutorial</button></div>
       ${thenPlay ? '<div style="height:8px"></div><button class="btn alt" id="skip">Skip to Classic</button>' : ''}`, 'dim');
@@ -655,7 +656,7 @@
     back(); on('[data-tab]', e => shop(e.currentTarget.dataset.tab));
     on('.item', e => { const id = e.currentTarget.dataset.id; const it = SHOP[tab].find(x => x.id === id); const own = it.price === 0 || SAVE.owned[tab].includes(id);
       if (own) { SAVE.eq[key] = (tab === 'guernseys' && SAVE.eq[key] === id) ? null : id; persist(); applyLook(); return shop(tab); }
-      if (it.price < 0) return toast('Unlock by winning a Daily 5 Grand Final');
+      if (it.price < 0) return toast('Unlock by solving the hardest Daily 5 puzzle');
       if (SAVE.points < it.price) { buzz('bad'); return toast(`Need ${fmt(it.price - SAVE.points)} more points`); }
       SAVE.points -= it.price; SAVE.owned[tab].push(id); SAVE.eq[key] = id; unlock('shop'); checkAch(); persist(); applyLook(); SFX.coin(); buzz('ok'); toast(`Unlocked <b>${esc(it.name)}</b>`); shop(tab); });
   }
@@ -701,13 +702,15 @@
       <div class="card set"><div><b>Graphics</b><span>Lower if your phone gets warm</span></div><div class="seg">${['auto', 'low', 'med', 'high'].map(q => `<button data-q="${q}" class="${st.quality === q ? 'on' : ''}">${q}</button>`).join('')}</div></div>
       <div class="card set"><div><b>Your own track</b><span>${MUS.custom ? 'Playing: ' + esc(MUS.customName || 'your track') : 'Play a song file from your device instead of the built-in soundtrack. It stays on this device.'}</span></div>
         <div class="row" style="flex:0 0 auto">${MUS.custom ? '<button class="abtn ghost" id="trackClear">Remove</button>' : ''}<label class="abtn ghost" style="display:grid;place-items:center">Choose…<input type="file" id="trackFile" accept="audio/*" style="display:none"></label></div></div>
+      <div class="card set"><div><b>City</b><span>Stay in Melbourne at night, or tour a new city each level</span></div><div class="seg">${[['melbourne', 'Melbourne'], ['tour', 'Tour']].map(([q, n]) => `<button data-city="${q}" class="${(st.city || 'melbourne') === q ? 'on' : ''}">${n}</button>`).join('')}</div></div>
       <div class="card set"><div><b>Keyboard fit</b><span>How much room to leave for your keyboard when it can't be measured</span></div><div class="seg">${['auto', 'small', 'large', 'off'].map(q => `<button data-kb="${q}" class="${(st.kbfit || 'auto') === q ? 'on' : ''}">${q}</button>`).join('')}</div></div>
-      <div class="card"><h3>Data</h3><p>${fmt(E.count)} players (VFL/AFL 1970–2026 from the AFL Tables player index, plus ${fmt(new Set(E.P.filter(p => p.hof && p.y1 < 1970).map(p => p.card)).size)} pre-1970 Hall of Famers), embedded so the game works offline. ${fmt(E.puzzles.length)} bridge puzzles with ${fmt(E.puzzles.reduce((a, z) => a + z.ans.length, 0))} accepted answers.</p></div>
+      <div class="card"><h3>Data</h3><p>${fmt(E.count)} players (VFL/AFL 1970–2026 from the AFL Tables player index, cross-checked against Wikipedia debut lists and club player lists, plus listed players who never played from the 1981–2026 drafts, plus ${fmt(new Set(E.P.filter(p => p.hof && p.y1 < 1970).map(p => p.card)).size)} pre-1970 Hall of Famers), embedded so the game works offline. ${fmt(E.puzzles.length)} bridge puzzles with ${fmt(E.puzzles.reduce((a, z) => a + z.ans.length, 0))} accepted answers.</p></div>
       <div class="card set"><div><b>Reset progress</b><span>Clears points, unlocks and stats</span></div><button class="abtn ghost" id="reset">Reset</button></div></div>`, 'dim');
     back(); on('.tog', e => { const k = e.currentTarget.dataset.k; st[k] = !st[k]; persist(); if (k === 'music') { if (st.music) musicOn(); else MUS.stop(); } settings(); });
     const fi = $('#trackFile'); if (fi) fi.addEventListener('change', async () => { const f = fi.files && fi.files[0]; if (!f) return; await MUS.setCustom(f); st.music = true; persist(); musicOn(); toast(`Now playing <b>${esc(f.name)}</b>`); settings(); });
     on('#trackClear', async () => { await MUS.clearCustom(); musicOn(); toast('Back to the lounge music'); settings(); });
     on('[data-q]', e => { st.quality = e.currentTarget.dataset.q; persist(); resize(); settings(); });
+    on('[data-city]', e => { st.city = e.currentTarget.dataset.city; persist(); applyLook(); settings(); });
     on('[data-kb]', e => { st.kbfit = e.currentTarget.dataset.kb; persist(); settings(); });
     on('#reset', () => { if (!confirmTwice()) return; SAVE = DEF(); persist(); applyLook(); home(); });
   }
